@@ -1,139 +1,276 @@
+
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  Layers, Eye, EyeOff, ArrowRight,
+  Sun, Moon, ShieldCheck, Package,
+  BarChart3, ShoppingCart
+} from "lucide-react";
+import { useTheme } from "../theme/ThemeContext";
 import "./Login.css";
 
 const Login = () => {
   const navigate = useNavigate();
 
   const [tab, setTab] = useState("login");
-
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [role, setRole] = useState("Admin");
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const { theme, setTheme } = useTheme();
+  const dark = theme === "dark";
 
-  const handleSubmit = () => {
-    if (!email || !password) {
-      alert("Please fill all required fields");
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setError("");
+
+    if (!email.trim() || !password) {
+      setError("Please fill all required fields.");
       return;
     }
 
     if (tab === "signup") {
-      if (!fullName) {
-        alert("Please enter your full name");
+      if (!fullName.trim()) {
+        setError("Please enter your full name.");
         return;
       }
 
       if (password !== confirmPassword) {
-        alert("Passwords do not match");
+        setError("Passwords do not match.");
         return;
       }
     }
 
-    // Temporary frontend auth
+    // Existing prototype authentication
     localStorage.setItem("inventra_auth", "true");
     localStorage.setItem("inventra_role", role);
 
-    navigate("/dashboard");
+    navigate("/dashboard", { replace: true });
   };
 
+  const features = [
+    {
+      icon: Package,
+      title: "Inventory management",
+      description: "Monitor products and stock availability."
+    },
+    {
+      icon: ShoppingCart,
+      title: "Integrated commerce",
+      description: "Manage carts, checkout and customer orders."
+    },
+    {
+      icon: BarChart3,
+      title: "Business intelligence",
+      description: "Understand inventory movements and sales."
+    }
+  ];
+
   return (
-    <div className="login-container">
-      <div className="login-card">
+    <div className={`in-login ${dark ? "in-login-dark" : ""}`}>
+      <button
+        type="button"
+        className="in-theme"
+        onClick={() => setTheme(dark ? "light" : "dark")}
+        aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      >
+        {dark ? <Sun size={20} /> : <Moon size={20} />}
+      </button>
 
-        <div className="app-icon">📦</div>
+      <div className="in-login-shell">
 
-        <h1>Welcome to Inventra Nexus</h1>
-        <p className="subtitle">AI-Enabled Smart Inventory System</p>
+        <section className="in-brand-panel">
+          <div className="in-brand">
+            <div className="in-logo">
+              <Layers size={26} />
+            </div>
+            <div>
+              <strong>InventraNexus</strong>
+              <small>Inventory & Commerce</small>
+            </div>
+          </div>
 
-        {/* Tabs */}
-        <div className="tabs">
-          <button
-            className={`tab ${tab === "login" ? "active" : ""}`}
-            onClick={() => setTab("login")}
-          >
-            Login
-          </button>
-          <button
-            className={`tab ${tab === "signup" ? "active" : ""}`}
-            onClick={() => setTab("signup")}
-          >
-            Sign Up
-          </button>
-        </div>
+          <div className="in-brand-content">
+            <span className="in-eyebrow">
+              INVENTORY INTELLIGENCE
+            </span>
 
-        {/* FULL NAME (Signup Only) */}
-        {tab === "signup" && (
-          <>
-            <label>Full Name</label>
-            <input
-              type="text"
-              placeholder="Enter your full name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-            />
-          </>
-        )}
+            <h1>
+              Smarter inventory.
+              <br />
+              <span>Better decisions.</span>
+            </h1>
 
-        {/* EMAIL */}
-        <label>Email</label>
-        <input
-          type="email"
-          placeholder="admin@inventranexus.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
+            <p>
+              Manage your inventory, suppliers and commerce
+              operations from one connected platform.
+            </p>
 
-        {/* PASSWORD */}
-        <label>Password</label>
-        <div className="password-box">
-          <input
-            type={showPassword ? "text" : "password"}
-            placeholder="Enter your password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <span
-            className="eye"
-            onClick={() => setShowPassword(!showPassword)}
-            title={showPassword ? "Hide password" : "Show password"}
-          >
-            {showPassword ? "🙈" : "👁️"}
-          </span>
-        </div>
+            <div className="in-features">
+              {features.map(({ icon: Icon, title, description }) => (
+                <div className="in-feature" key={title}>
+                  <div className="in-feature-icon">
+                    <Icon size={21} />
+                  </div>
+                  <div>
+                    <strong>{title}</strong>
+                    <small>{description}</small>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
 
-        {/* CONFIRM PASSWORD (Signup Only) */}
-        {tab === "signup" && (
-          <>
-            <label>Confirm Password</label>
-            <input
-              type="password"
-              placeholder="Confirm your password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
-          </>
-        )}
+          <small className="in-brand-footer">
+            InventraNexus · Inventory & Commerce System
+          </small>
+        </section>
 
-        {/* ROLE */}
-        <label>Role</label>
-        <select value={role} onChange={(e) => setRole(e.target.value)}>
-          <option>Admin</option>
-          <option>Manager</option>
-          <option>Staff</option>
-        </select>
+        <section className="in-form-panel">
+          <div className="in-form-card">
 
-        {/* BUTTON */}
-        <button className="signin-btn" onClick={handleSubmit}>
-          {tab === "login" ? "Sign In" : "Create Account"}
-        </button>
+            <span className="in-eyebrow">GET STARTED</span>
 
-        {/* FORGOT PASSWORD (Login Only) */}
-        {tab === "login" && (
-          <p className="forgot">Forgot Password?</p>
-        )}
+            <h2>
+              {tab === "login" ? "Welcome back" : "Create an account"}
+            </h2>
+
+            <p className="in-muted">
+              {tab === "login"
+                ? "Sign in to access your inventory dashboard."
+                : "Enter your details to explore the demo."}
+            </p>
+
+            <div className="in-tabs">
+              {["login", "signup"].map((item) => (
+                <button
+                  type="button"
+                  key={item}
+                  className={tab === item ? "active" : ""}
+                  onClick={() => {
+                    setTab(item);
+                    setError("");
+                  }}
+                >
+                  {item === "login" ? "Sign In" : "Sign Up"}
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={handleSubmit}>
+
+              {tab === "signup" && (
+                <div className="in-field">
+                  <label htmlFor="fullName">Full name</label>
+                  <input
+                    id="fullName"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Enter your full name"
+                    autoComplete="name"
+                    required
+                  />
+                </div>
+              )}
+
+              <div className="in-field">
+                <label htmlFor="email">Email address</label>
+                <input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  autoComplete="email"
+                  required
+                />
+              </div>
+
+              <div className="in-field">
+                <label htmlFor="password">Password</label>
+                <div className="in-password">
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    autoComplete={
+                      tab === "login"
+                        ? "current-password"
+                        : "new-password"
+                    }
+                    required
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                  >
+                    {showPassword
+                      ? <EyeOff size={18} />
+                      : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+
+              {tab === "signup" && (
+                <div className="in-field">
+                  <label htmlFor="confirmPassword">
+                    Confirm password
+                  </label>
+                  <input
+                    id="confirmPassword"
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm your password"
+                    autoComplete="new-password"
+                    required
+                  />
+                </div>
+              )}
+
+              <div className="in-field">
+                <label htmlFor="role">Access role</label>
+                <select
+                  id="role"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                >
+                  <option>Admin</option>
+                  <option>Manager</option>
+                  <option>Staff</option>
+                </select>
+              </div>
+
+              {error && (
+                <div className="in-error" role="alert">
+                  {error}
+                </div>
+              )}
+
+              <button className="in-submit" type="submit">
+                {tab === "login" ? "Sign In" : "Create Demo Account"}
+                <ArrowRight size={18} />
+              </button>
+
+            </form>
+
+            <div className="in-demo-note">
+  <ShieldCheck size={19} />
+  <span>Demo access · Use sample credentials</span>
+</div>
+
+          </div>
+        </section>
+
       </div>
     </div>
   );

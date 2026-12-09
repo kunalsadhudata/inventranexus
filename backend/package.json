@@ -2,12 +2,10 @@
   "name": "backend",
   "version": "1.0.0",
   "main": "index.js",
-"scripts": {
-  "server": "nodemon server.js",
-  "start": "node server.js"
-}
-  
-  ,
+  "scripts": {
+    "server": "nodemon server.js",
+    "start": "node server.js"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -17,8 +15,10 @@
   },
   "dependencies": {
     "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
     "exceljs": "^4.4.0",
     "express": "^5.1.0",
+    "mongoose": "^9.13.2",
     "pdfkit": "^0.17.2"
   }
 }

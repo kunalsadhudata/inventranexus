@@ -1,3 +1,7 @@
+import { useState, useEffect } from "react";
+import API from "../api/axios";
+import { useCurrency } from "../context/CurrencyContext";
+
 import {
   Package,
   AlertTriangle,
@@ -5,89 +9,158 @@ import {
   DollarSign,
 } from "lucide-react";
 
-import { useCurrency } from "../context/CurrencyContext";
+
 import AnimatedNumber from "../components/ui/AnimatedNumber";
 import StatCard from "../components/ui/StatCard";
 
 
 import {
-  LineChart,
-  Line,
+  Tooltip,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
-  Tooltip,
   CartesianGrid,
-  ResponsiveContainer,
+  Legend,
   PieChart,
   Pie,
   Cell,
 } from "recharts";
 
 const Dashboard = () => {
+  const { formatCurrency } = useCurrency();
+  const [commerceSummary, setCommerceSummary] = useState(null);
 
-const { currency } = useCurrency();
+  const [products, setProducts] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [lowStockItems, setLowStockItems] = useState([]);
 
-const USD_TO_INR = 90.96;
+  const [stockMovements, setStockMovements] = useState([]);
 
-const convertAmount = (amount) =>
-  currency === "INR" ? amount * USD_TO_INR : amount;
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-const currencySymbol = currency === "INR" ? "₹" : "$";
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const [productRes, supplierRes, lowStockRes, movementRes, reportRes] =
+  await Promise.all([
+    API.get("/products"),
+    API.get("/suppliers"),
+    API.get("/reports/low-stock"),
+    API.get("/reports/stock-movement"),
+    API.get("/reports/overview"),
+  ]);
+        setProducts(productRes.data);
+        setSuppliers(supplierRes.data);
+        setLowStockItems(lowStockRes.data);
+        setStockMovements(movementRes.data);
+        setCommerceSummary(reportRes.data.summary);
+      } catch (err) {
+        console.error("Dashboard loading failed:", err);
+        setError("Unable to load dashboard data.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+
+
+const totalProducts = products.length;
+
+const totalLowStock = lowStockItems.length;
+
+const activeSuppliers = suppliers.filter(
+  (supplier) => supplier.status === "Active"
+).length;
+
+
 
   /* -------------------- DATA -------------------- */
 
-  const salesData = [
-    { month: "Jan", forecast: 4200, actual: 4000 },
-    { month: "Feb", forecast: 3100, actual: 3000 },
-    { month: "Mar", forecast: 2300, actual: 2000 },
-    { month: "Apr", forecast: 2900, actual: 2780 },
-    { month: "May", forecast: 2100, actual: 1900 },
-    { month: "Jun", forecast: 2600, actual: 2400 },
-    { month: "Jul", forecast: 3500, actual: 3300 },
-  ];
 
-  const distributionData = [
-    { name: "Electronics", value: 35, color: "#1E3A8A" },
-    { name: "Clothing", value: 25, color: "#60A5FA" },
-    { name: "Food & Beverage", value: 20, color: "#10B981" },
-    { name: "Home & Garden", value: 15, color: "#F59E0B" },
-    { name: "Others", value: 5, color: "#EF4444" },
-  ];
 
-  const turnoverData = [
-    { name: "Electronics", value: 85 },
-    { name: "Clothing", value: 65 },
-    { name: "Food & Beverage", value: 92 },
-    { name: "Home & Garden", value: 45 },
-    { name: "Sports", value: 78 },
-  ];
+  const categoryColors = [
+  "#6366F1",
+  "#06B6D4",
+  "#10B981",
+  "#F59E0B",
+  "#EC4899",
+  "#8B5CF6",
+  "#14B8A6",
+];
 
-const handleGenerateOrders = async () => {
+const categoryCounts = products.reduce((acc, product) => {
+  const category = product.category || "Uncategorized";
+  acc[category] = (acc[category] || 0) + 1;
+  return acc;
+}, Object.create(null));
+
+const distributionData = Object.entries(categoryCounts).map(
+  ([name, value], index) => ({
+    name,
+    value,
+    color: categoryColors[index % categoryColors.length],
+  })
+);
+
+
+  const movementByCategory = stockMovements.reduce(
+  (acc, transaction) => {
+    const category =
+      transaction.product?.category || "Uncategorized";
+
+    if (!acc[category]) {
+      acc[category] = {
+        name: category,
+        stockIn: 0,
+        stockOut: 0,
+      };
+    }
+
+    if (transaction.type === "IN") {
+      acc[category].stockIn += Number(transaction.quantity);
+    }
+
+    if (transaction.type === "OUT") {
+      acc[category].stockOut += Number(transaction.quantity);
+    }
+
+    return acc;
+  },
+  Object.create(null)
+);
+
+const turnoverData = Object.values(movementByCategory);
+
+const handleViewLowStock = async () => {
   try {
-    const res = await fetch("http://localhost:5000/api/reports/low-stock");
-    const data = await res.json();
+    const { data } = await API.get("/reports/low-stock");
 
     if (data.length === 0) {
-      alert("✅ All products are sufficiently stocked!");
+      alert("All products are sufficiently stocked!");
       return;
     }
 
-    let message = "⚠️ Low Stock Items:\n\n";
+    let message = "Low Stock Items:\n\n";
 
     data.forEach((item) => {
       message += `${item.name} (Qty: ${item.quantity})\n`;
     });
 
     alert(message);
-
   } catch (error) {
-    console.error("Error generating orders:", error);
-    alert("❌ Failed to generate orders");
+    console.error("Error loading low-stock items:", error);
+    alert("Failed to load low-stock items.");
   }
 };
 
   return (
-    <div className="p-8 space-y-10">
+    <div className="space-y-6">
 
       {/* ---------------- HEADER ---------------- */}
 
@@ -100,93 +173,177 @@ const handleGenerateOrders = async () => {
         </p>
       </div>
 
-      {/* ---------------- AI FORECAST BANNER ---------------- */}
+     {/* ---------------- INVENTORY STATUS BANNER ---------------- */}
 
-      <div className="rounded-2xl p-8 text-white shadow-lg bg-gradient-to-r from-yellow-400 via-yellow-500 to-black">
-        <p className="text-sm opacity-80">⚡ AI Forecast Summary</p>
-        <h2 className="text-2xl font-semibold mt-3">
-          Predicted demand for next month:{" "}
-          <span className="font-bold">+18% increase</span>
-        </h2>
-        <p className="opacity-90 mt-2">
-          Electronics and Food & Beverage categories showing highest growth potential
-        </p>
-      </div>
+<div className="rounded-2xl p-8 text-white shadow-lg bg-gradient-to-r from-indigo-800 via-indigo-600 to-cyan-800">
 
+  <p className="text-sm opacity-80">
+    ⚡ Inventory Status Summary
+  </p>
+
+  <h2 className="text-2xl font-semibold mt-3">
+    {loading ? "Checking inventory..." : error ? "Inventory status unavailable" : totalLowStock === 0 ? "Inventory sufficiently stocked" : `${totalLowStock} products require attention`}
+  </h2>
+
+  <p className="opacity-90 mt-2">
+    Monitor inventory availability and identify products requiring replenishment.
+  </p>
+
+</div>
       {/* ---------------- STATS ---------------- */}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-        <StatCard
-  title="Total Products"
-  color="yellow"
-  icon={<Package size={26} />}
-  value={<AnimatedNumber value={2847} />}
-/>
+     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
 
-<StatCard
-  title="Low Stock Items"
-  color="red"
-  icon={<AlertTriangle size={26} />}
-  value={<AnimatedNumber value={23} />}
-/>
+  <StatCard
+    title="Total Products"
+    color="blue"
+    icon={<Package size={26} />}
+    value={
+      loading ? "Loading..." : error ? "Unavailable" :
+      <AnimatedNumber value={totalProducts} />
+    }
+  />
 
-<StatCard
-  title="Active Suppliers"
-  color="green"
-  icon={<Users size={26} />}
-  value={<AnimatedNumber value={142} />}
-/>
+  <StatCard
+    title="Low Stock Items"
+    color="red"
+    icon={<AlertTriangle size={26} />}
+    value={
+      loading ? "Loading..." : error ? "Unavailable" :
+      <AnimatedNumber value={totalLowStock} />
+    }
+  />
 
-<StatCard
-  title="Monthly Revenue"
-  color="blue"
-  icon={<DollarSign size={26} />}
-  value={
-    <AnimatedNumber
-      value={convertAmount(284000)}
-      prefix={currencySymbol}
-    />
-  }
-/>
-      </div>
+  <StatCard
+    title="Active Suppliers"
+    color="green"
+    icon={<Users size={26} />}
+    value={
+      loading ? "Loading..." : error ? "Unavailable" :
+      <AnimatedNumber value={activeSuppliers} />
+    }
+  />
+
+  <StatCard
+    title="Monthly Simulated Sales"
+    color="blue"
+    icon={<DollarSign size={26} />}
+    value={
+      loading ? "Loading..." :
+      error || commerceSummary?.monthlySimulatedSales == null
+        ? "Unavailable"
+        : formatCurrency(commerceSummary.monthlySimulatedSales)
+    }
+  />
+
+</div>
 
       {/* ---------------- SALES + PIE ---------------- */}
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
 
-        {/* Sales vs Forecast */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow p-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-            Sales vs Forecast
-          </h2>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mb-6">
-            Actual sales compared to AI predictions
+        {/* Stock Movement Summary */}
+<div className="bg-white/90 dark:bg-slate-900/80 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 backdrop-blur-xl shadow-sm p-6">
+
+  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+    Stock Movement Summary
+  </h2>
+
+  <p className="text-gray-500 dark:text-gray-400 text-sm mb-6">
+    Recorded incoming and outgoing inventory units
+  </p>
+
+  <div className="h-[300px]">
+  {loading ? (
+    <div className="h-full grid place-items-center text-slate-400">
+      Loading stock movements...
+    </div>
+  ) : error ? (
+    <div className="h-full grid place-items-center text-red-500">
+      Stock movements unavailable
+    </div>
+  ) : stockMovements.length === 0 ? (
+    <div className="h-full grid place-items-center text-slate-400">
+      No stock transactions recorded
+    </div>
+  ) : (
+    <>
+      <div className="flex flex-wrap gap-6 mb-4">
+        <div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Total Stock IN
           </p>
-
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={salesData}>
-              <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip />
-              <Line
-                type="monotone"
-                dataKey="forecast"
-                stroke="#60A5FA"
-                strokeDasharray="5 5"
-              />
-              <Line
-                type="monotone"
-                dataKey="actual"
-                stroke="#1E40AF"
-                strokeWidth={3}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <p className="text-2xl font-bold text-cyan-600 dark:text-cyan-400">
+            {turnoverData.reduce((sum, row) => sum + Number(row.stockIn), 0).toLocaleString()}
+          </p>
         </div>
+        <div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Total Stock OUT
+          </p>
+          <p className="text-2xl font-bold text-indigo-600 dark:text-indigo-400">
+            {turnoverData.reduce((sum, row) => sum + Number(row.stockOut), 0).toLocaleString()}
+          </p>
+        </div>
+      </div>
+
+      <ResponsiveContainer width="100%" height={200}>
+        <BarChart data={turnoverData}>
+          <CartesianGrid
+            strokeDasharray="3 3"
+            vertical={false}
+            stroke="#94a3b8"
+            strokeOpacity={0.2}
+          />
+          <XAxis
+            dataKey="name"
+            tick={false}
+            axisLine={false}
+            tickLine={false}
+          />
+          <YAxis
+            tick={{ fill: "#94a3b8", fontSize: 11 }}
+            axisLine={false}
+            tickLine={false}
+            allowDecimals={false}
+          />
+          <Tooltip
+            contentStyle={{
+              backgroundColor: "#0f172a",
+              border: "1px solid #334155",
+              borderRadius: 12,
+              color: "#ffffff"
+            }}
+            labelStyle={{ color: "#ffffff" }}
+            itemStyle={{ color: "#e2e8f0" }}
+          />
+          <Legend />
+          <Bar
+            dataKey="stockIn"
+            name="Stock IN"
+            fill="#06b6d4"
+            radius={[6, 6, 0, 0]}
+          />
+          <Bar
+            dataKey="stockOut"
+            name="Stock OUT"
+            fill="#6366f1"
+            radius={[6, 6, 0, 0]}
+          />
+        </BarChart>
+      </ResponsiveContainer>
+
+      <p className="text-xs text-slate-500 dark:text-slate-400 text-center mt-2">
+        {stockMovements.length} recorded transactions · Grouped by category
+      </p>
+    </>
+  )}
+</div>
+
+</div>
 
         {/* Inventory Distribution */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow p-6">
+        <div className="bg-white/90 dark:bg-slate-900/80 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 backdrop-blur-xl shadow-sm p-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
             Inventory Distribution
           </h2>
@@ -194,124 +351,227 @@ const handleGenerateOrders = async () => {
             Products by category
           </p>
 
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie
-  data={distributionData}
-  dataKey="value"
-  outerRadius={110}
-  label={({ name, value }) => `${name} ${value}%`}
->
-  {distributionData.map((entry, index) => (
-    <Cell key={`cell-${index}`} fill={entry.color} />
-  ))}
-</Pie>
-
-            </PieChart>
-          </ResponsiveContainer>
+          {loading ? (
+  <div className="h-[300px] flex items-center justify-center text-gray-400">
+    Loading inventory data...
+  </div>
+) : error ? (
+  <div className="h-[300px] flex items-center justify-center text-red-500">
+    Unable to load inventory data.
+  </div>
+) : distributionData.length === 0 ? (
+  <div className="h-[300px] flex flex-col items-center justify-center text-gray-400">
+    <Package size={40} className="mb-3" />
+    <p className="font-medium">No inventory data available</p>
+    <p className="text-sm mt-1">
+      Add products to view category distribution.
+    </p>
+  </div>
+) : (
+  <ResponsiveContainer width="100%" height={300}>
+    <PieChart>
+      <Pie
+        data={distributionData}
+        dataKey="value"
+        nameKey="name"
+        innerRadius={72} outerRadius={110} paddingAngle={3} stroke="none"
+        labelLine={false} label={({ percent }) =>
+          `${(percent * 100).toFixed(0)}%`
+        }
+      >
+        {distributionData.map((entry) => (
+          <Cell key={entry.name} fill={entry.color} />
+        ))}
+      </Pie><Legend />
+      <Tooltip />
+    </PieChart>
+  </ResponsiveContainer>
+)}
         </div>
       </div>
 
       {/* ---------------- TURNOVER + ALERTS ---------------- */}
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
 
-        {/* Stock Turnover */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow p-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-            Stock Turnover Rate
-          </h2>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mb-6">
-            Inventory movement by category
-          </p>
 
-          <div className="space-y-6">
-            {turnoverData.map((item) => (
-              <div key={item.name}>
-                <div className="flex justify-between text-sm text-gray-700 dark:text-gray-300 mb-2">
-                  <span>{item.name}</span>
-                  <span>{item.value}%</span>
-                </div>
-                <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded-full">
-                  <div
-                    className="h-3 bg-blue-600 rounded-full"
-                    style={{ width: `${item.value}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+        {/* Stock Movement by Category */}
+<div className="bg-white/90 dark:bg-slate-900/80 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 backdrop-blur-xl shadow-sm p-6">
+  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+    Stock Movement by Category
+  </h2>
+
+  <p className="text-gray-500 dark:text-gray-400 text-sm mb-6">
+    Total recorded incoming and outgoing inventory units
+  </p>
+
+  {loading ? (
+    <div className="h-[250px] flex items-center justify-center text-gray-400">
+      Loading stock movements...
+    </div>
+  ) : error ? (
+    <div className="h-[250px] flex items-center justify-center text-red-500">
+      Unable to load stock movements.
+    </div>
+  ) : turnoverData.length === 0 ? (
+    <div className="h-[250px] flex flex-col items-center justify-center text-gray-400">
+      <Package size={40} className="mb-3" />
+      <p className="font-medium">No stock movements recorded</p>
+      <p className="text-sm mt-1">
+        Stock IN and OUT transactions will appear here.
+      </p>
+    </div>
+  ) : (
+    <div className="space-y-6">
+      {turnoverData.map((item) => {
+        const maxMovement = Math.max(
+          ...turnoverData.map((row) =>
+            Math.max(row.stockIn, row.stockOut)
+          ),
+          1
+        );
+
+        return (
+          <div key={item.name}>
+            <p className="font-semibold text-gray-700 dark:text-gray-300 mb-3">
+              {item.name}
+            </p>
+
+            <div className="flex justify-between text-sm mb-1">
+              <span className="text-cyan-700 dark:text-cyan-400">Stock IN</span>
+              <span>{item.stockIn} units</span>
+            </div>
+
+            <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded-full mb-3">
+              <div
+                className="h-3 bg-cyan-500 rounded-full"
+                style={{
+                  width: `${(item.stockIn / maxMovement) * 100}%`,
+                }}
+              />
+            </div>
+
+            <div className="flex justify-between text-sm mb-1">
+              <span className="text-indigo-700 dark:text-indigo-400">Stock OUT</span>
+              <span>{item.stockOut} units</span>
+            </div>
+
+            <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded-full">
+              <div
+                className="h-3 bg-indigo-500 rounded-full"
+                style={{
+                  width: `${(item.stockOut / maxMovement) * 100}%`,
+                }}
+              />
+            </div>
           </div>
-        </div>
+        );
+      })}
+    </div>
+  )}
+</div>
 
-        {/* Recent Alerts */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow p-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">
-            Recent Alerts
-          </h2>
 
-          <div className="space-y-6 text-sm">
+       {/* Recent Alerts */}
+<div className="bg-white/90 dark:bg-slate-900/80 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 backdrop-blur-xl shadow-sm p-6">
+  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">
+    Recent Alerts
+  </h2>
 
-            <div>
-              <p className="font-semibold text-orange-500">Low Stock Alert</p>
-              <p className="text-gray-600 dark:text-gray-400">
-                iPhone 15 Pro has only 5 units remaining
-              </p>
-              <p className="text-gray-400 text-xs mt-1">2 minutes ago</p>
-            </div>
+  {loading ? (
+    <p className="text-gray-400">Loading alerts...</p>
+  ) : error ? (
+    <p className="text-red-500">Unable to load alerts.</p>
+  ) : (
+    <div className="space-y-6 text-sm">
 
-            <div>
-              <p className="font-semibold text-blue-500">New Supplier</p>
-              <p className="text-gray-600 dark:text-gray-400">
-                TechCorp has been added to your supplier list
-              </p>
-              <p className="text-gray-400 text-xs mt-1">1 hour ago</p>
-            </div>
-
-            <div>
-              <p className="font-semibold text-green-500">Restock Complete</p>
-              <p className="text-gray-600 dark:text-gray-400">
-                Samsung Galaxy S24 restocked successfully
-              </p>
-              <p className="text-gray-400 text-xs mt-1">3 hours ago</p>
-            </div>
-
-          </div>
-        </div>
-      </div>
-
-      {/* ---------------- SMART REORDER ---------------- */}
-
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow p-8 flex justify-between items-center">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-            Smart Reorder Suggestions
-          </h2>
-          <p className="text-gray-500 dark:text-gray-400 mt-2">
-            12 products need immediate reordering based on demand trends
+      {lowStockItems.map((product) => (
+        <div key={product._id}>
+          <p className="font-semibold text-orange-500">
+            Low Stock Alert
           </p>
-          
-<p className="text-sm text-gray-400 mt-1">
-  Estimated cost:{" "}
-  {currencySymbol}
-  {convertAmount(24560).toLocaleString(
-    currency === "INR" ? "en-IN" : "en-US"
-  )}{" "}
-  | Estimated delivery: 3–5 business days
-</p>
-
+          <p className="text-gray-600 dark:text-gray-400">
+            {product.name} has only {product.quantity} units remaining
+          </p>
+          <p className="text-gray-400 text-xs mt-1">
+            Current inventory status
+          </p>
         </div>
+      ))}
 
-        <button
-  onClick={handleGenerateOrders}
-  className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-xl shadow transition"
->
-  Generate Orders
-</button>
+      {stockMovements
+        .filter((transaction) => transaction.type === "IN")
+        .slice(0, 5)
+        .map((transaction) => (
+          <div key={transaction._id}>
+            <p className="font-semibold text-green-500">
+              Restock Complete
+            </p>
+            <p className="text-gray-600 dark:text-gray-400">
+              {transaction.product?.name || "Unknown product"}:
+              {" "}{transaction.quantity} units added
+            </p>
+            <p className="text-gray-400 text-xs mt-1">
+              {new Date(transaction.createdAt).toLocaleString()}
+            </p>
+          </div>
+        ))}
 
-      </div>
+      {lowStockItems.length === 0 &&
+        !stockMovements.some((item) => item.type === "IN") && (
+          <div className="h-[200px] flex flex-col items-center justify-center text-gray-400">
+            <AlertTriangle size={36} className="mb-3" />
+            <p>No inventory alerts</p>
+          </div>
+        )}
+
+    </div>
+  )}
+</div>      </div>
+
+
+
+      {/* ---------------- STOCK REPLENISHMENT ---------------- */}
+
+<div className="bg-white/90 dark:bg-slate-900/80 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 backdrop-blur-xl shadow-sm p-8 flex justify-between items-center">
+
+  <div>
+    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+      Stock Replenishment
+    </h2>
+
+    <p className="text-gray-500 dark:text-gray-400 mt-2">
+      {loading
+        ? "Checking inventory..."
+        : error
+        ? "Unable to load inventory status."
+        : totalLowStock === 0
+        ? "All products are sufficiently stocked."
+        : `${totalLowStock} product(s) require stock review.`}
+    </p>
+
+    <p className="text-sm text-gray-400 mt-1">
+      Low-stock threshold: 5 units or fewer.
+    </p>
+
+    <p className="text-sm text-gray-400 mt-1">
+      Review low-stock products before placing purchase orders.
+    </p>
+  </div>
+
+  <button
+    onClick={handleViewLowStock}
+    disabled={loading || !!error || totalLowStock === 0}
+    className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl shadow transition disabled:opacity-50 disabled:cursor-not-allowed"
+  >
+    View Low Stock Items
+  </button>
+
+</div>
 
     </div>
   );
 };
 
 export default Dashboard;
+

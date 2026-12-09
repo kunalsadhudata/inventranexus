@@ -1,27 +1,53 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
 const stockTransactionSchema = new mongoose.Schema({
   product: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Product',
-    required: true
+    ref: "Product",
+    required: true,
+    index: true,
   },
+
   type: {
     type: String,
-    enum: ['IN', 'OUT'],
-    required: true
+    enum: ["IN", "OUT"],
+    required: true,
   },
+
   quantity: {
     type: Number,
-    required: true
+    required: true,
+    min: 1,
+    validate: {
+      validator: Number.isSafeInteger,
+      message: "Quantity must be a positive whole number",
+    },
   },
+
+  previousQuantity: {
+    type: Number,
+    min: 0,
+    default: null,
+  },
+
+  newQuantity: {
+    type: Number,
+    min: 0,
+    default: null,
+  },
+
   remarks: {
-    type: String
+    type: String,
+    trim: true,
+    maxlength: 500,
+    default: "",
   },
+
   createdAt: {
     type: Date,
-    default: Date.now
-  }
+    default: Date.now,
+    index: true,
+  },
 });
 
 module.exports =

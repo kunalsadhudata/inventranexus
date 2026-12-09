@@ -1,69 +1,239 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-
-/* ===== THEME VARIABLES ===== */
-
-body.light {
-  --bg: #f4f6f8;
-  --card: #ffffff;
-  --text: #111827;
-  --primary: #2563eb;
-}
-
-body.dark {
-  --bg: #0f172a;
-  --card: #020617;
-  --text: #e5e7eb;
-  --primary: #3b82f6;
-}
-
-body.gold {
-  --bg: #0b0b0b;
-  --card: #111827;
-  --text: #facc15;
-  --primary: #facc15;
-}
-
-body {
-  background-color: var(--bg);
-  color: var(--text);
-}
-
-/* ===== THEME VARIABLES ===== */
+/* INVENTRANEXUS — MIDNIGHT INDIGO & CYAN */
 
 :root {
-  --bg-color: #f3f4f6;
-  --card-color: #ffffff;
+  color-scheme: light;
+
+  --bg-color: #F4F5FA;
+  --card-color: #FFFFFF;
   --text-color: #111827;
-  --sidebar-color: #1e3a8a;
+  --muted-color: #64748B;
+  --border-color: #E2E8F0;
+  --sidebar-color: #151E30;
+  --primary-color: #4F46E5;
+  --accent-color: #0891B2;
+  --hover-color: #EEF2FF;
+  --glass-color: rgba(255, 255, 255, 0.82);
+  --glass-border: rgba(148, 163, 184, 0.22);
+
+  /* Existing component compatibility */
+
+  --bg: var(--bg-color);
+  --card: var(--card-color);
+  --text: var(--text-color);
+  --primary: var(--primary-color);
 }
 
-[data-theme="dark"] {
-  --bg-color: #0f172a;
-  --card-color: #1e293b;
-  --text-color: #f1f5f9;
-  --sidebar-color: #0f172a;
+html.dark {
+  color-scheme: dark;
+
+  --bg-color: #090E1A;
+  --card-color: #151E30;
+  --text-color: #F8FAFC;
+  --muted-color: #94A3B8;
+  --border-color: #293449;
+  --sidebar-color: #101827;
+  --primary-color: #818CF8;
+  --accent-color: #22D3EE;
+  --hover-color: #1E293B;
+  --glass-color: rgba(21, 30, 48, 0.82);
+  --glass-border: rgba(148, 163, 184, 0.15);
 }
 
-[data-theme="gold"] {
-  --bg-color: #1a1400;
-  --card-color: #2a1f00;
-  --text-color: #facc15;
-  --sidebar-color: #1a1400;
+html {
+  min-height: 100%;
 }
 
-/* APPLY THEMES */
 body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif;
   background-color: var(--bg-color);
   color: var(--text-color);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
+
+#root {
+  min-height: 100vh;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 3px;
+}
+
+/* Shared surfaces */
 
 .theme-card {
   background-color: var(--card-color);
+  color: var(--text-color);
 }
 
 .theme-sidebar {
   background-color: var(--sidebar-color);
+}
+
+/* Premium glass surfaces */
+
+.glass-panel {
+  background-color: var(--glass-color);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+html.dark .glass-panel {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.20);
+}
+
+/* Premium gradient accents */
+
+.gradient-text {
+  background: linear-gradient(
+    135deg,
+    var(--primary-color),
+    var(--accent-color)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Subtle hover interactions */
+
+.premium-hover {
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    border-color 200ms ease;
+}
+
+@media (hover: hover) {
+  .premium-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(99, 102, 241, 0.12);
+  }
+}
+
+/* Scrollbars */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #94A3B8 transparent;
+}
+
+html.dark * {
+  scrollbar-color: #475569 transparent;
+}
+
+::selection {
+  background-color: #C7D2FE;
+  color: #312E81;
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .premium-hover:hover {
+    transform: none;
+  }
+}
+
+/* INVENTRANEXUS MOBILE RESPONSIVENESS */
+
+@media (max-width: 767px) {
+  main {
+    overflow-wrap: anywhere;
+  }
+
+  main .grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  main .grid > * {
+    min-width: 0;
+    grid-column: auto !important;
+  }
+
+  main .flex.justify-between {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  main .recharts-responsive-container {
+    min-width: 0;
+  }
+
+  main .overflow-x-auto {
+    max-width: 100%;
+  }
+
+  main input,
+  main select,
+  main textarea {
+    max-width: 100%;
+    min-width: 0;
+    font-size: 16px;
+  }
+}
+
+/* RESPONSIVE TABLE CORRECTION */
+
+@media (max-width: 1023px) {
+  main .overflow-x-auto {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  main .overflow-x-auto table {
+    min-width: 800px;
+    width: 100%;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  main table th,
+  main table td,
+  main table td button,
+  main table td span {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  main table td button {
+    flex-shrink: 0;
+  }
 }

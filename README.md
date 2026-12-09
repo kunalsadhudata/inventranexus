@@ -1,145 +1,146 @@
-# 🚀 Inventra Nexus
-### AI-Enabled Smart Inventory & Integrated Commerce System
+# InventraNexus — Inventory & Commerce Management System
 
-**Inventra Nexus** is a web-based smart inventory management system designed to simplify inventory operations, manage suppliers, monitor stock levels, analyze business performance, and support demand forecasting.
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5-000000?logo=express)
+![MongoDB](https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
+![Status](https://img.shields.io/badge/Status-Local_Prototype-blue)
 
-The system provides a centralized dashboard with analytics, inventory tracking, reporting, and intelligent stock management features.
+## 01. Project Overview
 
----
+InventraNexus is a full-stack inventory and commerce management application that centralizes product records, supplier operations, inventory movements, shopping carts, order processing and operational reporting in a single interface.
 
-## 📌 Project Overview
+The project demonstrates how an integrated application can transform operational records into actionable inventory visibility, supporting stock monitoring, replenishment decisions and order management.
 
-Traditional inventory management often involves manual tracking, spreadsheet management, and time-consuming reporting.
+**Project type:** Full-stack business application and operational reporting prototype.
+**Status:** Functional locally; public deployment pending.
+**Data:** Synthetic demonstration inventory.
 
-Inventra Nexus aims to simplify these processes through a centralized web application that helps businesses manage products, suppliers, stock movements, and business insights efficiently.
+## 02. Business Problem
 
-## 🎯 Project Objectives
+Businesses managing products across multiple suppliers need reliable answers to everyday operational questions:
 
-- Automate inventory management operations.
-- Monitor product quantities and stock levels.
-- Manage supplier information efficiently.
-- Identify low-stock products.
-- Support demand forecasting and inventory planning.
-- Generate downloadable PDF and Excel reports.
-- Provide visual business analytics through dashboards.
-- Improve inventory accuracy and operational efficiency.
+- Which products are running low or out of stock?
+- How much inventory is currently available?
+- Which suppliers are associated with products?
+- How do stock receipts, dispatches and customer orders affect availability?
+- How can operational records be reviewed and exported for reporting?
 
-## ✨ Key Features
+Disconnected records and manual tracking can make these questions difficult to answer consistently.
 
-### 1. Authentication
-- Login interface for system access.
-- User authentication workflow.
+## 03. Business Solution
 
-### 2. Dashboard
-- Business overview and KPI cards.
-- Revenue and inventory analytics.
-- Visual charts and graphs.
-- Low-stock alerts.
-- Generate Order functionality.
+InventraNexus brings inventory, supplier and commerce workflows together through a React interface, an Express REST API and a MongoDB database. Its dashboard and reports summarize operational records, while stock and order workflows allow users to manage inventory changes.
 
-### 3. Product Management
-- Add, view, update, and delete products.
-- Maintain product details.
-- Track product quantities and prices.
-- Monitor inventory levels.
-
-### 4. Supplier Management
-- Maintain supplier information.
-- Add and manage suppliers.
-- View supplier details.
-
-### 5. Demand Forecasting
-- Forecasting interface for demand analysis.
-- Visual representation of forecasting results.
-- Forecast report export functionality.
-- Supports inventory planning.
-
-### 6. Reports & Analytics
-- Business analytics dashboard.
-- Revenue trend visualization.
-- Sales category analysis.
-- Top-performing product information.
-- Recent transaction information.
-- PDF report generation.
-- Excel report generation.
-
-### 7. Notification System
-- Notification dropdown.
-- Inventory-related alerts.
-- User-action notifications.
-
-### 8. Settings
-- Dark and light theme switching.
-- Currency selection (USD / INR).
-- Account management options.
-- Delete account functionality.
-
----
-
-## 🛠️ Technology Stack
-
-| Category | Technology |
+| Business need | Application capability |
 |---|---|
-| Frontend | React.js |
-| Styling | Tailwind CSS |
-| Backend | Node.js |
-| Backend Framework | Express.js |
-| Database | MongoDB |
-| ODM | Mongoose |
-| API Communication | Axios |
-| Charts | Recharts |
-| Icons | Lucide React |
-| Animations | Framer Motion |
-| Excel Export | ExcelJS |
-| PDF Export | PDFKit |
-| Routing | React Router DOM |
-| Environment Management | dotenv |
-| Code Editor | Visual Studio Code |
-| Version Control | Git & GitHub |
+| Inventory visibility | Dashboard, stock levels and availability alerts |
+| Product organization | Product and category management |
+| Supplier coordination | Supplier records and product associations |
+| Stock control | Stock IN, stock OUT and movement history |
+| Order processing | Cart, simulated checkout and order management |
+| Operational reporting | Inventory and transaction reports, PDF and Excel exports |
 
-## 🏗️ System Architecture
+## 04. Key Features
 
-Inventra Nexus follows a full-stack MERN architecture.
+- **Executive dashboard:** Inventory KPIs, stock alerts and movement visualizations.
+- **Product management:** Create, view, update and delete product records.
+- **Supplier management:** Maintain supplier records and view supplier details.
+- **Stock management:** Record incoming and outgoing stock and review transaction history.
+- **Shopping cart:** Manage products and quantities before checkout.
+- **Simulated checkout:** Demonstrate Cash, Card and UPI payment options without processing real payments.
+- **Order management:** Review orders, cancel orders and restore associated stock in the tested cancellation workflow.
+- **Business reporting:** Review operational metrics and export PDF and Excel reports.
+- **Currency display:** Switch between USD and INR using a fixed demonstration exchange rate of 1 USD = 90.96 INR. Stored prices remain in USD.
+- **User interface:** Responsive layouts, light and dark themes, animated components and prototype login.
 
-```text
-             USER
-               |
-               v
-        REACT FRONTEND
-               |
-               v
-         AXIOS / REST API
-               |
-               v
-       NODE.JS + EXPRESS
-               |
-               v
-          MONGODB
-               |
-               v
-        DATA PROCESSING
-               |
-               v
-       RESPONSE TO FRONTEND
-               |
-               v
-       DASHBOARD / REPORTS
+## 05. Application Screenshots
+
+Updated application screenshots will be added to `docs/screenshots/` following final visual verification.
+
+## 06. System Architecture
+
+```mermaid
+flowchart TD
+    A[React Frontend] --> B[Axios HTTP Client]
+    B --> C[Express REST API]
+    C --> D[Product and Supplier Routes]
+    C --> E[Stock Routes]
+    C --> F[Cart and Order Routes]
+    C --> G[Reporting Routes]
+    D --> H[Mongoose Models]
+    E --> H
+    F --> H
+    G --> H
+    H --> I[(MongoDB)]
+    G --> J[PDF and Excel Exports]
 ```
 
-## 📂 Project Structure
+The frontend runs on port 3000 and communicates with the backend on port 5000. The backend establishes a MongoDB connection before accepting requests. Mongoose provides the database modeling layer.
+
+## 07. Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 18, React Router 6, Axios |
+| UI and styling | Tailwind CSS 3, Lucide React, Framer Motion, React CountUp |
+| Visualization | Recharts 2 |
+| Backend | Node.js, Express 5 |
+| Database | MongoDB, Mongoose 9 |
+| Reporting | PDFKit, ExcelJS |
+| Configuration | dotenv, CORS |
+| Development | npm, Nodemon, React Scripts, Git |
+
+## 08. Business Workflows
+
+**Inventory:** Maintain product and supplier records → record stock receipts or dispatches → review stock levels and movement history → identify products requiring attention.
+
+**Commerce:** Add products to cart → review quantities → complete simulated checkout → review order history → cancel an eligible order and restore stock.
+
+**Reporting:** Review operational dashboard → inspect inventory and transaction reports → export records for further review.
+
+## 09. Demonstration Dataset
+
+The following figures describe the verified local demonstration baseline, not real business performance or guaranteed values for every installation.
+
+| Metric | Verified baseline |
+|---|---:|
+| Products | 20 |
+| Suppliers | 5 |
+| Available stock units | 828 |
+| Stock alerts (quantity 5 or below) | 6 |
+| Recorded stock transactions | 40 |
+| Recorded stock IN units | 800 |
+| Recorded stock OUT units | 520 |
+| Orders | 0 |
+| Cart items | 0 |
+
+| Inventory status | Quantity rule | Products |
+|---|---|---:|
+| In stock | Greater than 20 | 12 |
+| Low | 6–20 | 2 |
+| Critical | 1–5 | 4 |
+| Out of stock | 0 | 2 |
+
+Historical stock movements do not represent a complete opening-balance reconciliation. The optional seed script creates synthetic records for demonstration and is not a production migration tool.
+
+## 10. Repository Structure
+
+The following is a simplified view of the main application paths, not an exhaustive file listing.
 
 ```text
-INVENTRA-NEXUS/
-│
+inventranexus/
 ├── backend/
 │   ├── controllers/
 │   ├── middleware/
 │   ├── models/
 │   ├── routes/
-│   ├── .env
+│   ├── src/
+│   ├── .env.example
 │   ├── package.json
+│   ├── package-lock.json
 │   └── server.js
-│
 ├── frontend/
 │   ├── public/
 │   ├── src/
@@ -147,403 +148,146 @@ INVENTRA-NEXUS/
 │   │   ├── components/
 │   │   ├── context/
 │   │   ├── pages/
-│   │   ├── styles/
-│   │   └── App.js
-│   └── package.json
-│
-├── .gitignore
-└── README.md
-```
-
-## ⚙️ Installation & Setup
-
-### Prerequisites
-
-Install the following before running the project:
-
-- Node.js
-- npm
-- MongoDB Atlas account or MongoDB database
-- Visual Studio Code
-
-### Step 1: Clone the Repository
-
-```bash
-git clone https://github.com/kunalsadhudata/inventranexus.git
-```
-
-```bash
-cd inventranexus
-```
-
-### Step 2: Setup Backend
-
-```bash
-cd backend
-npm install
-```
-
-Create a `.env` file inside the backend folder:
-
-```env
-PORT=5000
-MONGO_URI=your_mongodb_connection_string
-```
-
-Replace the MongoDB connection string with your own database connection string.
-
-Start the backend:
-
-```bash
-npm start
-```
-
-Backend runs at:
-
-`http://localhost:5000`
-
-### Step 3: Setup Frontend
-
-Open another terminal:
-
-```bash
-cd frontend
-npm install
-```
-
-Start the React application:
-
-```bash
-npm start
-```
-
-Frontend runs at:
-
-`http://localhost:3000`
-
-### Step 4: Access the Application
-
-Open your browser and visit:
-
-`http://localhost:3000`
-
-Make sure both frontend and backend servers are running.
-
----
-
-## 📊 Expected Benefits
-
-- Centralized inventory management.
-- Reduced manual inventory tracking.
-- Better visibility into stock levels.
-- Easier supplier management.
-- Faster report generation.
-- Improved business analysis.
-- Better inventory planning through forecasting.
-
-## 🔮 Future Enhancements
-
-- Advanced role-based access control for Admin, Manager, and Staff.
-- Improved AI-based demand forecasting.
-- Automated purchase order management.
-- Advanced sales and inventory analytics.
-- Enhanced security and authentication.
-- Cloud deployment and scalability.
-
-## 🎓 Academic Project Information
-
-**Project Name:** Inventra Nexus – AI-Enabled Smart Inventory & Integrated Commerce System
-
-**Project Type:** Final Year B.Sc. Information Technology Project
-
-**Technology:** MERN Stack
-
-**Developer:** Kunal Sadhu
-
-## 👨‍💻 Developer
-
-**Kunal Sadhu**
-
-B.Sc. Information Technology
-
-GitHub: [@kunalsadhudata](https://github.com/kunalsadhudata)
-
----
-
-⭐ If you find this project interesting, feel free to explore the repository.
-
-**Inventra Nexus – Smarter Inventory. Better Decisions.**# 🚀 Inventra Nexus
-### AI-Enabled Smart Inventory & Integrated Commerce System
-
-**Inventra Nexus** is a web-based smart inventory management system designed to simplify inventory operations, manage suppliers, monitor stock levels, analyze business performance, and support demand forecasting.
-
-The system provides a centralized dashboard with analytics, inventory tracking, reporting, and intelligent stock management features.
-
----
-
-## 📌 Project Overview
-
-Traditional inventory management often involves manual tracking, spreadsheet management, and time-consuming reporting.
-
-Inventra Nexus aims to simplify these processes through a centralized web application that helps businesses manage products, suppliers, stock movements, and business insights efficiently.
-
-## 🎯 Project Objectives
-
-- Automate inventory management operations.
-- Monitor product quantities and stock levels.
-- Manage supplier information efficiently.
-- Identify low-stock products.
-- Support demand forecasting and inventory planning.
-- Generate downloadable PDF and Excel reports.
-- Provide visual business analytics through dashboards.
-- Improve inventory accuracy and operational efficiency.
-
-## ✨ Key Features
-
-### 1. Authentication
-- Login interface for system access.
-- User authentication workflow.
-
-### 2. Dashboard
-- Business overview and KPI cards.
-- Revenue and inventory analytics.
-- Visual charts and graphs.
-- Low-stock alerts.
-- Generate Order functionality.
-
-### 3. Product Management
-- Add, view, update, and delete products.
-- Maintain product details.
-- Track product quantities and prices.
-- Monitor inventory levels.
-
-### 4. Supplier Management
-- Maintain supplier information.
-- Add and manage suppliers.
-- View supplier details.
-
-### 5. Demand Forecasting
-- Forecasting interface for demand analysis.
-- Visual representation of forecasting results.
-- Forecast report export functionality.
-- Supports inventory planning.
-
-### 6. Reports & Analytics
-- Business analytics dashboard.
-- Revenue trend visualization.
-- Sales category analysis.
-- Top-performing product information.
-- Recent transaction information.
-- PDF report generation.
-- Excel report generation.
-
-### 7. Notification System
-- Notification dropdown.
-- Inventory-related alerts.
-- User-action notifications.
-
-### 8. Settings
-- Dark and light theme switching.
-- Currency selection (USD / INR).
-- Account management options.
-- Delete account functionality.
-
----
-
-## 🛠️ Technology Stack
-
-| Category | Technology |
-|---|---|
-| Frontend | React.js |
-| Styling | Tailwind CSS |
-| Backend | Node.js |
-| Backend Framework | Express.js |
-| Database | MongoDB |
-| ODM | Mongoose |
-| API Communication | Axios |
-| Charts | Recharts |
-| Icons | Lucide React |
-| Animations | Framer Motion |
-| Excel Export | ExcelJS |
-| PDF Export | PDFKit |
-| Routing | React Router DOM |
-| Environment Management | dotenv |
-| Code Editor | Visual Studio Code |
-| Version Control | Git & GitHub |
-
-## 🏗️ System Architecture
-
-Inventra Nexus follows a full-stack MERN architecture.
-
-```text
-             USER
-               |
-               v
-        REACT FRONTEND
-               |
-               v
-         AXIOS / REST API
-               |
-               v
-       NODE.JS + EXPRESS
-               |
-               v
-          MONGODB
-               |
-               v
-        DATA PROCESSING
-               |
-               v
-       RESPONSE TO FRONTEND
-               |
-               v
-       DASHBOARD / REPORTS
-```
-
-## 📂 Project Structure
-
-```text
-INVENTRA-NEXUS/
-│
-├── backend/
-│   ├── controllers/
-│   ├── middleware/
-│   ├── models/
-│   ├── routes/
-│   ├── .env
+│   │   ├── theme/
+│   │   ├── App.js
+│   │   └── index.js
 │   ├── package.json
-│   └── server.js
-│
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── api/
-│   │   ├── components/
-│   │   ├── context/
-│   │   ├── pages/
-│   │   ├── styles/
-│   │   └── App.js
-│   └── package.json
-│
+│   └── package-lock.json
+├── docs/
+│   └── screenshots/
+├── scripts/
+│   └── seed_demo_inventory.ps1
 ├── .gitignore
 └── README.md
 ```
 
-## ⚙️ Installation & Setup
+The active backend entry point is `backend/server.js`. The frontend entry point is `frontend/src/index.js`, which loads `App.js`. Some legacy application files are retained pending further dependency review.
+
+## 11. Local Installation & Setup
 
 ### Prerequisites
 
-Install the following before running the project:
+- Git
+- Node.js and npm (tested locally with Node.js v24.23.0 and npm 11.21.3)
+- A running local MongoDB instance or a MongoDB Atlas connection
+- PowerShell for the Windows commands below
 
-- Node.js
-- npm
-- MongoDB Atlas account or MongoDB database
-- Visual Studio Code
+### Clone the repository
 
-### Step 1: Clone the Repository
-
-```bash
+```powershell
 git clone https://github.com/kunalsadhudata/inventranexus.git
-```
-
-```bash
 cd inventranexus
 ```
 
-### Step 2: Setup Backend
+### Configure and start the backend
 
-```bash
+```powershell
 cd backend
-npm install
+npm.cmd ci
+Copy-Item .env.example .env
 ```
 
-Create a `.env` file inside the backend folder:
+For a new installation, configure `backend/.env` with your own database connection. Do not overwrite an existing environment file containing working settings.
 
-```env
+```dotenv
+MONGO_URI=mongodb://127.0.0.1:27017/inventranexus
 PORT=5000
-MONGO_URI=your_mongodb_connection_string
+NODE_ENV=development
 ```
 
-Replace the MongoDB connection string with your own database connection string.
+The example URI assumes a running local MongoDB server. For Atlas, replace it with your own private connection string. Never commit the real `.env` file.
 
-Start the backend:
-
-```bash
-npm start
+```powershell
+npm.cmd start
 ```
 
-Backend runs at:
+Backend: http://localhost:5000
 
-`http://localhost:5000`
+### Start the frontend
 
-### Step 3: Setup Frontend
+Open a second terminal in the cloned repository root:
 
-Open another terminal:
-
-```bash
+```powershell
 cd frontend
-npm install
+npm.cmd ci
+npm.cmd start
 ```
 
-Start the React application:
+Frontend: http://localhost:3000
 
-```bash
-npm start
+The current API base URL and CORS origin are configured for these local ports. The application opens on the prototype login page. Review `frontend/src/pages/Login.jsx` for the local demonstration login behavior.
+
+### Optional demonstration data
+
+With both services running and a dedicated, empty demonstration database connected, open PowerShell in the repository root:
+
+```powershell
+.\scripts\seed_demo_inventory.ps1
 ```
 
-Frontend runs at:
+The script creates suppliers, products and stock movements. It refuses to run if products, suppliers or stock transactions already exist. It is not transactional and may leave partial records if interrupted. Do not run it against a production or shared database. Seeded movement totals may differ from the previously verified local baseline.
 
-`http://localhost:3000`
+### Production frontend build
 
-### Step 4: Access the Application
+From the repository root:
 
-Open your browser and visit:
+```powershell
+cd frontend
+npm.cmd run build
+```
 
-`http://localhost:3000`
+## 12. API Overview
 
-Make sure both frontend and backend servers are running.
+Base URL: `http://localhost:5000/api`
 
----
+| Route prefix | Responsibility |
+|---|---|
+| `/api/products` | Product records |
+| `/api/suppliers` | Supplier records |
+| `/api/stock` | Stock movements and history |
+| `/api/cart` | Shopping cart |
+| `/api/orders` | Order processing and management |
+| `/api/reports` | Operational reports and metrics |
 
-## 📊 Expected Benefits
+Verified read endpoints include `GET /api/products`, `GET /api/suppliers`, `GET /api/stock/history`, `GET /api/cart` and `GET /api/orders`.
 
-- Centralized inventory management.
-- Reduced manual inventory tracking.
-- Better visibility into stock levels.
-- Easier supplier management.
-- Faster report generation.
-- Improved business analysis.
-- Better inventory planning through forecasting.
+## 13. Functional Testing & Validation
 
-## 🔮 Future Enhancements
+| Validation | Observed result |
+|---|---|
+| Frontend production build | Successful |
+| Backend GET health checks after cleanup | 5/5 returned HTTP 200 |
+| Demonstration inventory baseline | 9/9 checks matched |
+| Checkout and stock deduction | Tested successfully |
+| Order cancellation and stock restoration | Tested successfully |
+| Environment file exclusion | Verified |
+| Preliminary credential pattern scans | No matches detected |
 
-- Advanced role-based access control for Admin, Manager, and Staff.
-- Improved AI-based demand forecasting.
-- Automated purchase order management.
-- Advanced sales and inventory analytics.
-- Enhanced security and authentication.
-- Cloud deployment and scalability.
+A controlled checkout and cancellation test verified a stock change from 3 to 2 and back to 3 units. Temporary test records were subsequently cleaned up. These are local functional checks, not a comprehensive automated test suite or security audit.
 
-## 🎓 Academic Project Information
+## 14. Current Limitations
 
-**Project Name:** Inventra Nexus – AI-Enabled Smart Inventory & Integrated Commerce System
+- Login uses localStorage-based prototype access control, not production-grade authentication or authorization.
+- Payment options are simulated; no real payment gateway is connected.
+- Multi-user isolation, concurrent stock updates and transaction atomicity have not been comprehensively verified.
+- The USD/INR conversion uses a fixed demonstration rate, not live foreign exchange data.
+- Demonstration data is synthetic and does not establish measured commercial outcomes.
+- API configuration currently targets localhost; public deployment is pending.
+- Production security, scalability and automated test coverage require further work.
 
-**Project Type:** Final Year B.Sc. Information Technology Project
+## 15. Future Enhancements
 
-**Technology:** MERN Stack
+- Server-side authentication and role-based access control.
+- Transaction-safe inventory and order operations.
+- Automated integration and end-to-end testing.
+- Environment-based frontend API configuration and production CORS settings.
+- Public deployment, monitoring and improved operational reporting.
 
-**Developer:** Kunal Sadhu
-
-## 👨‍💻 Developer
+## 16. Author
 
 **Kunal Sadhu**
-
-B.Sc. Information Technology
-
-GitHub: [@kunalsadhudata](https://github.com/kunalsadhudata)
+GitHub: [kunalsadhudata](https://github.com/kunalsadhudata)
 
 ---
 
-⭐ If you find this project interesting, feel free to explore the repository.
-
-**Inventra Nexus – Smarter Inventory. Better Decisions.**
+*Built as a portfolio project demonstrating full-stack application development, inventory workflows and operational business reporting.*

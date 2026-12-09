@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import API from "../api/axios";
+
 import { useCurrency } from "../context/CurrencyContext";
 import AnimatedNumber from "../components/ui/AnimatedNumber";
 
@@ -6,69 +8,57 @@ const categories = [
   "Electronics",
   "Clothing",
   "Food & Beverage",
-  "Home & Garden",
+  "Home & Kitchen",
   "Sports",
 ];
 
-const suppliersList = [
-  "Apple Inc.",
-  "Samsung Corp.",
-  "Nike Inc.",
-  "Green Coffee Co.",
-];
+
 
 const Products = () => {
   const { formatCurrency } = useCurrency();
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
+
   const [filterCategory, setFilterCategory] = useState("All");
 
-  const [products, setProducts] = useState([
-    {
-      id: "PRD001",
-      name: "iPhone 15 Pro",
-      category: "Electronics",
-      stock: 5,
-      price: 999.99,
-      supplier: "Apple Inc.",
-      expiry: "2025-12-31",
-    },
-    {
-      id: "PRD002",
-      name: "Samsung Galaxy S24",
-      category: "Electronics",
-      stock: 45,
-      price: 899.99,
-      supplier: "Samsung Corp.",
-      expiry: "2025-11-30",
-    },
-    {
-      id: "PRD003",
-      name: "Nike Air Max 270",
-      category: "Clothing",
-      stock: 120,
-      price: 159.99,
-      supplier: "Nike Inc.",
-      expiry: "2026-06-30",
-    },
-    {
-      id: "PRD004",
-      name: "Organic Coffee Beans",
-      category: "Food & Beverage",
-      stock: 2,
-      price: 24.99,
-      supplier: "Green Coffee Co.",
-      expiry: "2024-12-15",
-    },
-    {
-      id: "PRD005",
-      name: "Wireless Headphones",
-      category: "Electronics",
-      stock: 0,
-      price: 199.99,
-      supplier: "Samsung Corp.",
-      expiry: "2025-08-30",
-    },
-  ]);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const [products, setProducts] = useState([]);
+const [suppliersList, setSuppliersList] = useState([]);
+
+useEffect(() => {
+  const loadData = async () => {
+    try {
+      const [productsRes, suppliersRes] = await Promise.all([
+        API.get("/products"),
+        API.get("/suppliers"),
+      ]);
+
+      setProducts(
+        productsRes.data.map((p) => ({
+          _id: p._id,
+          id: p.productCode || p._id,
+          name: p.name,
+          category: p.category,
+          stock: p.quantity,
+          price: p.price,
+          supplier: p.supplier?.name || "Unassigned",
+supplierId: p.supplier?._id || "",
+          expiry: p.expiry ? p.expiry.slice(0, 10) : "",
+        }))
+      );
+
+      setSuppliersList(suppliersRes.data);
+    } catch (error) {
+      console.error("Failed to load inventory:", error);
+    }
+  };
+
+  loadData();
+}, []);
+
 
   const [newProduct, setNewProduct] = useState({
     name: "",
@@ -91,7 +81,7 @@ const Products = () => {
       case "In Stock":
         return "bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400";
       case "Low Stock":
-        return "bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-400";
+        return "bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-amber-400";
       case "Critical":
         return "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400";
       case "Out of Stock":
@@ -101,41 +91,199 @@ const Products = () => {
     }
   };
 
-  const handleAddProduct = () => {
-    if (!newProduct.name || !newProduct.category) return;
+  const resetProductForm = () => {
+  setNewProduct({
+    name: "",
+    category: "",
+    stock: 0,
+    price: 0,
+    supplier: "",
+    expiry: "",
+  });
 
-    const newEntry = {
-      id: "PRD" + Math.floor(Math.random() * 1000),
-      ...newProduct,
+  setEditingProduct(null);
+};
+
+const handleOpenAdd = () => {
+  resetProductForm();
+  setIsModalOpen(true);
+};
+
+const handleEdit = (product) => {
+  setEditingProduct(product);
+
+  setNewProduct({
+    name: product.name,
+    category: product.category,
+    stock: product.stock,
+    price: product.price,
+    supplier: product.supplierId || "",
+    expiry: product.expiry || "",
+  });
+
+  setIsModalOpen(true);
+};
+
+const handleCloseModal = () => {
+  if (isSaving) return;
+
+  setIsModalOpen(false);
+  resetProductForm();
+};
+
+const handleAddProduct = async () => {
+  if (isSaving) return;
+
+  if (!newProduct.name.trim() || !newProduct.category) {
+    alert("Please enter product name and category.");
+    return;
+  }
+
+  const price = Number(newProduct.price);
+  const quantity = Number(newProduct.stock);
+
+  if (
+    newProduct.price === "" ||
+    !Number.isFinite(price) ||
+    price < 0
+  ) {
+    alert("Please enter a valid non-negative price.");
+    return;
+  }
+
+  if (
+    !editingProduct &&
+    (
+      newProduct.stock === "" ||
+      !Number.isSafeInteger(quantity) ||
+      quantity < 0
+    )
+  ) {
+    alert("Stock must be a non-negative whole number.");
+    return;
+  }
+
+  setIsSaving(true);
+
+  try {
+    const payload = {
+      name: newProduct.name.trim(),
+      category: newProduct.category,
+      price: price,
+      supplier: newProduct.supplier || null,
+      expiry: newProduct.expiry || null,
     };
 
-    setProducts([...products, newEntry]);
+    let response;
+
+    if (editingProduct) {
+      response = await API.put(
+        `/products/${editingProduct._id}`,
+        payload
+      );
+    } else {
+      response = await API.post("/products", {
+        ...payload,
+        quantity: quantity,
+      });
+    }
+
+    const p = response.data;
+
+    const entry = {
+      _id: p._id,
+      id: p.productCode || p._id,
+      name: p.name,
+      category: p.category,
+      stock: p.quantity,
+      price: p.price,
+      supplier: p.supplier?.name || "Unassigned",
+      supplierId: p.supplier?._id || "",
+      expiry: p.expiry ? p.expiry.slice(0, 10) : "",
+    };
+
+    if (editingProduct) {
+      setProducts((prev) =>
+        prev.map((product) =>
+          product._id === entry._id ? entry : product
+        )
+      );
+    } else {
+      setProducts((prev) => [...prev, entry]);
+    }
+
     setIsModalOpen(false);
+    resetProductForm();
 
-    setNewProduct({
-      name: "",
-      category: "",
-      stock: 0,
-      price: 0,
-      supplier: "",
-      expiry: "",
-    });
-  };
+  } catch (error) {
+    console.error("Failed to save product:", error);
 
-  const handleDelete = (id) => {
-    setProducts(products.filter((p) => p.id !== id));
-  };
+    alert(
+      error.response?.data?.message ||
+      "Failed to save product."
+    );
+  } finally {
+    setIsSaving(false);
+  }
+};
 
-  const filteredProducts =
-    filterCategory === "All"
-      ? products
-      : products.filter((p) => p.category === filterCategory);
+
+
+const handleDelete = async (id) => {
+  const product = products.find((p) => p.id === id);
+
+  if (!product) return;
+
+  if (!window.confirm(`Delete ${product.name}?`)) {
+    return;
+  }
+
+  try {
+    await API.delete(`/products/${product._id}`);
+
+    setProducts((prev) =>
+      prev.filter((p) => p._id !== product._id)
+    );
+  } catch (error) {
+    console.error("Failed to delete product:", error);
+    alert(
+      error.response?.data?.message ||
+      "Failed to delete product."
+    );
+  }
+};
+
+  const availableCategories = [
+  ...new Set([
+    ...categories,
+    ...products.map((p) => p.category),
+  ]),
+].filter(Boolean);
+
+const filteredProducts = products.filter((p) => {
+  const query = searchQuery.trim().toLowerCase();
+
+  const matchesCategory =
+    filterCategory === "All" ||
+    p.category === filterCategory;
+
+  const matchesSearch = [
+    p.name,
+    p.id,
+    p.category,
+    p.supplier,
+  ].some((value) =>
+    String(value || "").toLowerCase().includes(query)
+  );
+
+  return matchesCategory && matchesSearch;
+});
 
   return (
-    <div className="p-8 space-y-10">
+    <div className="space-y-6">
 
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <div className="flex flex-wrap justify-between items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
             Product Management
@@ -146,29 +294,94 @@ const Products = () => {
         </div>
 
         <button
-          onClick={() => setIsModalOpen(true)}
-          className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700"
+          onClick={handleOpenAdd}
+          className="bg-indigo-600 text-white px-5 py-2 rounded-lg hover:bg-indigo-700"
         >
           + Add Product
         </button>
       </div>
 
-      {/* Filter */}
-      <select
-        value={filterCategory}
-        onChange={(e) => setFilterCategory(e.target.value)}
-        className="border bg-white dark:bg-gray-800 dark:border-gray-700 text-gray-900 dark:text-white rounded-lg px-4 py-2"
-      >
-        <option>All</option>
-        {categories.map((cat) => (
-          <option key={cat}>{cat}</option>
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {[
+          { label: "In Stock", color: "text-green-600 dark:text-green-400" },
+          { label: "Low Stock", color: "text-amber-600 dark:text-amber-400" },
+          { label: "Critical", color: "text-red-600 dark:text-red-400" },
+          { label: "Out of Stock", color: "text-gray-600 dark:text-gray-400" },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className="bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200 dark:border-slate-700/70 shadow-sm p-6"
+          >
+            <p className="text-sm text-gray-600 dark:text-gray-300">
+              {item.label}
+            </p>
+           <p className={`text-3xl font-bold mt-2 ${item.color}`}>
+  <AnimatedNumber
+    value={
+      products.filter(
+        (p) => getStatus(p.stock) === item.label
+      ).length
+    }
+  />
+</p>
+          </div>
         ))}
-      </select>
+      </div>
+
+      {/* Filter */}
+<div className="flex flex-wrap items-center gap-4">
+
+  <input
+    type="search"
+    placeholder="Search products, ID or supplier..."
+    value={searchQuery}
+    onChange={(e) => setSearchQuery(e.target.value)}
+    className="w-full sm:w-80 border bg-white dark:bg-slate-900 dark:border-slate-700 text-gray-900 dark:text-white rounded-lg px-4 py-2"
+  />
+
+  <select
+    value={filterCategory}
+    onChange={(e) => setFilterCategory(e.target.value)}
+    className="border bg-white dark:bg-slate-900 dark:border-slate-700 text-gray-900 dark:text-white rounded-lg px-4 py-2"
+  >
+    <option value="All">All Categories</option>
+
+    {availableCategories.map((cat) => (
+      <option key={cat} value={cat}>
+        {cat}
+      </option>
+    ))}
+  </select>
+
+  <button
+    onClick={() => {
+      setSearchQuery("");
+      setFilterCategory("All");
+    }}
+    className="border dark:border-slate-700 dark:text-white rounded-lg px-4 py-2 hover:bg-gray-100 dark:hover:bg-slate-800"
+  >
+    Clear Filters
+  </button>
+
+  <span className="text-sm text-gray-500 dark:text-gray-400">
+    Showing {filteredProducts.length} of {products.length} products
+  </span>
+
+</div>
+
+{filteredProducts.length === 0 && (
+  <div className="text-center py-6 text-gray-500 dark:text-gray-400">
+    No products match your search.
+  </div>
+)}
+
+
 
       {/* Table */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-200">
+      <div className="bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200 dark:border-slate-700/70 shadow-sm overflow-x-auto">
+        <table className="w-full min-w-[1000px] text-sm">
+          <thead className="bg-slate-50 dark:bg-slate-900 text-gray-700 dark:text-gray-200">
             <tr>
               <th className="px-6 py-3 text-left">Product ID</th>
               <th className="px-6 py-3 text-left">Name</th>
@@ -182,12 +395,12 @@ const Products = () => {
             </tr>
           </thead>
 
-          <tbody className="divide-y dark:divide-gray-700">
+          <tbody className="divide-y dark:divide-slate-800">
             {filteredProducts.map((p) => {
               const status = getStatus(p.stock);
               return (
-                <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                  <td className="px-6 py-4 text-gray-700 dark:text-gray-200">{p.id}</td>
+                <tr key={p.id} className="hover:bg-indigo-50/50 dark:hover:bg-slate-800">
+                  <td className="px-4 py-4 font-mono text-xs text-indigo-600 dark:text-cyan-400 whitespace-nowrap" title={p.id}>{String(p.id || "").slice(0, 12)}...</td>
 
                   <td className="px-6 py-4 font-semibold text-gray-900 dark:text-white">
                     {p.name}
@@ -205,7 +418,7 @@ const Products = () => {
                           : p.stock <= 5
                           ? "text-red-600 dark:text-red-400"
                           : p.stock <= 20
-                          ? "text-yellow-600 dark:text-yellow-400"
+                          ? "text-amber-600 dark:text-amber-400"
                           : "text-green-600 dark:text-green-400"
                       }
                     >
@@ -236,13 +449,22 @@ const Products = () => {
                   </td>
 
                   <td className="px-6 py-4 text-center">
-                    <button
-                      onClick={() => handleDelete(p.id)}
-                      className="text-red-600 dark:text-red-400 hover:underline"
-                    >
-                      Delete
-                    </button>
-                  </td>
+  <div className="flex items-center justify-center gap-3">
+    <button
+      onClick={() => handleEdit(p)}
+      className="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 font-medium transition-colors"
+    >
+      Edit
+    </button>
+
+    <button
+      onClick={() => handleDelete(p.id)}
+      className="px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors"
+    >
+      Delete
+    </button>
+  </div>
+</td>
                 </tr>
               );
             })}
@@ -250,133 +472,202 @@ const Products = () => {
         </table>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        {[
-          { label: "In Stock", color: "text-green-600 dark:text-green-400" },
-          { label: "Low Stock", color: "text-yellow-600 dark:text-yellow-400" },
-          { label: "Critical", color: "text-red-600 dark:text-red-400" },
-          { label: "Out of Stock", color: "text-gray-600 dark:text-gray-400" },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className="bg-white dark:bg-gray-800 rounded-xl shadow p-6"
+      {/* Modal */}
+{isModalOpen && (
+  <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="bg-white dark:bg-slate-900 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl p-6 relative">
+
+      <button
+        onClick={handleCloseModal}
+        disabled={isSaving}
+        className="absolute top-4 right-4 text-gray-500 dark:text-gray-300 disabled:opacity-50"
+      >
+        ✕
+      </button>
+
+      <h2 className="text-xl font-semibold mb-6 text-gray-900 dark:text-white">
+        {editingProduct ? "Edit Product" : "Add New Product"}
+      </h2>
+
+      <div className="space-y-4">
+
+        {/* Product Name */}
+        <div>
+          <label className="block text-sm font-medium mb-1 dark:text-gray-300">
+            Product Name
+          </label>
+
+          <input
+            placeholder="Product Name"
+            value={newProduct.name}
+            disabled={isSaving}
+            className="w-full border dark:border-slate-600 dark:bg-slate-800 dark:text-white rounded-lg px-4 py-2"
+            onChange={(e) =>
+              setNewProduct({
+                ...newProduct,
+                name: e.target.value,
+              })
+            }
+          />
+        </div>
+
+        {/* Category */}
+        <div>
+          <label className="block text-sm font-medium mb-1 dark:text-gray-300">
+            Category
+          </label>
+
+          <select
+            value={newProduct.category}
+            disabled={isSaving}
+            className="w-full border dark:border-slate-600 dark:bg-slate-800 dark:text-white rounded-lg px-4 py-2"
+            onChange={(e) =>
+              setNewProduct({
+                ...newProduct,
+                category: e.target.value,
+              })
+            }
           >
-            <p className="text-sm text-gray-600 dark:text-gray-300">
-              {item.label}
+            <option value="">Select Category</option>
+
+            {[...new Set([
+              ...categories,
+              ...products.map((p) => p.category),
+            ])].filter(Boolean).map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Stock Quantity */}
+        <div>
+          <label className="block text-sm font-medium mb-1 dark:text-gray-300">
+            Stock Quantity
+          </label>
+
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={newProduct.stock}
+            disabled={!!editingProduct || isSaving}
+            className="w-full border dark:border-slate-600 dark:bg-slate-800 dark:text-white rounded-lg px-4 py-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            onChange={(e) =>
+              setNewProduct({
+                ...newProduct,
+                stock: e.target.value,
+              })
+            }
+          />
+
+          {editingProduct && (
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              Stock quantity cannot be changed through product editing.
             </p>
-           <p className={`text-3xl font-bold mt-2 ${item.color}`}>
-  <AnimatedNumber
-    value={
-      products.filter(
-        (p) => getStatus(p.stock) === item.label
-      ).length
-    }
-  />
-</p>
-          </div>
-        ))}
+          )}
+        </div>
+
+        {/* Price */}
+        <div>
+          <label className="block text-sm font-medium mb-1 dark:text-gray-300">
+            Price
+          </label>
+
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={newProduct.price}
+            disabled={isSaving}
+            className="w-full border dark:border-slate-600 dark:bg-slate-800 dark:text-white rounded-lg px-4 py-2"
+            onChange={(e) =>
+              setNewProduct({
+                ...newProduct,
+                price: e.target.value,
+              })
+            }
+          />
+        </div>
+
+        {/* Supplier */}
+        <div>
+          <label className="block text-sm font-medium mb-1 dark:text-gray-300">
+            Supplier
+          </label>
+
+          <select
+            value={newProduct.supplier}
+            disabled={isSaving}
+            className="w-full border dark:border-slate-600 dark:bg-slate-800 dark:text-white rounded-lg px-4 py-2"
+            onChange={(e) =>
+              setNewProduct({
+                ...newProduct,
+                supplier: e.target.value,
+              })
+            }
+          >
+            <option value="">Unassigned</option>
+
+            {suppliersList.map((sup) => (
+              <option key={sup._id} value={sup._id}>
+                {sup.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Expiry Date */}
+        <div>
+          <label className="block text-sm font-medium mb-1 dark:text-gray-300">
+            Expiry Date (Optional)
+          </label>
+
+          <input
+            type="date"
+            value={newProduct.expiry}
+            disabled={isSaving}
+            className="w-full border dark:border-slate-600 dark:bg-slate-800 dark:text-white rounded-lg px-4 py-2"
+            onChange={(e) =>
+              setNewProduct({
+                ...newProduct,
+                expiry: e.target.value,
+              })
+            }
+          />
+        </div>
+
       </div>
 
-      {/* Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 w-full max-w-lg rounded-2xl shadow-xl p-6 relative">
-            <button
-              onClick={() => setIsModalOpen(false)}
-              className="absolute top-4 right-4 text-gray-500 dark:text-gray-300"
-            >
-              ✕
-            </button>
+      {/* Modal Actions */}
+      <div className="flex justify-end gap-3 mt-6">
 
-            <h2 className="text-xl font-semibold mb-6 text-gray-900 dark:text-white">
-              Add New Product
-            </h2>
+        <button
+          onClick={handleCloseModal}
+          disabled={isSaving}
+          className="px-4 py-2 border dark:border-slate-600 rounded-lg dark:text-white disabled:opacity-50"
+        >
+          Cancel
+        </button>
 
-            <div className="space-y-4">
-              <input
-                placeholder="Product Name"
-                className="w-full border dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg px-4 py-2"
-                onChange={(e) =>
-                  setNewProduct({ ...newProduct, name: e.target.value })
-                }
-              />
+        <button
+          onClick={handleAddProduct}
+          disabled={isSaving}
+          className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {isSaving
+            ? "Saving..."
+            : editingProduct
+            ? "Save Changes"
+            : "Add Product"}
+        </button>
 
-              <select
-                className="w-full border dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg px-4 py-2"
-                onChange={(e) =>
-                  setNewProduct({ ...newProduct, category: e.target.value })
-                }
-              >
-                <option value="">Select Category</option>
-                {categories.map((cat) => (
-                  <option key={cat}>{cat}</option>
-                ))}
-              </select>
+      </div>
+    </div>
+  </div>
+)}
 
-              <input
-                type="number"
-                placeholder="Stock Quantity"
-                className="w-full border dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg px-4 py-2"
-                onChange={(e) =>
-                  setNewProduct({
-                    ...newProduct,
-                    stock: Number(e.target.value),
-                  })
-                }
-              />
-
-              <input
-                type="number"
-                placeholder={`Price (${currency === "INR" ? "₹" : "$"})`}
-                className="w-full border dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg px-4 py-2"
-                onChange={(e) =>
-                  setNewProduct({
-                    ...newProduct,
-                    price: Number(e.target.value),
-                  })
-                }
-              />
-
-              <select
-                className="w-full border dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg px-4 py-2"
-                onChange={(e) =>
-                  setNewProduct({ ...newProduct, supplier: e.target.value })
-                }
-              >
-                <option value="">Select Supplier</option>
-                {suppliersList.map((sup) => (
-                  <option key={sup}>{sup}</option>
-                ))}
-              </select>
-
-              <input
-                type="date"
-                className="w-full border dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg px-4 py-2"
-                onChange={(e) =>
-                  setNewProduct({ ...newProduct, expiry: e.target.value })
-                }
-              />
-            </div>
-
-            <div className="flex justify-end gap-3 mt-6">
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2 border dark:border-gray-600 rounded-lg dark:text-white"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={handleAddProduct}
-                className="px-5 py-2 bg-blue-600 text-white rounded-lg"
-              >
-                Add Product
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

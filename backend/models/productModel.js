@@ -1,9 +1,17 @@
 const mongoose = require("mongoose");
 
 const productSchema = new mongoose.Schema({
+  productCode: {
+    type: String,
+    trim: true,
+    unique: true,
+    sparse: true,
+  },
+
   name: {
     type: String,
     required: true,
+    trim: true,
   },
 
   category: {
@@ -15,16 +23,23 @@ const productSchema = new mongoose.Schema({
     type: Number,
     required: true,
     default: 0,
+    min: 0,
   },
 
   quantity: {
     type: Number,
     default: 0,
+    min: 0,
   },
 
   supplier: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Supplier",
+    default: null,
+  },
+
+  expiry: {
+    type: Date,
     default: null,
   },
 

@@ -1,10 +1,11 @@
 const cors = require("cors");
+const express = require("express");
+const mongoose = require("mongoose");
 
-const express = require('express');
-const mongoose = require('mongoose');
-require('dotenv').config();
+require("dotenv").config();
 
 const app = express();
+
 app.use(express.json());
 
 app.use(
@@ -14,29 +15,44 @@ app.use(
   })
 );
 
-
-// ✅ ALL ROUTES
+// API ROUTES
 app.use("/api/products", require("./routes/productRoutes"));
 app.use("/api/suppliers", require("./routes/supplierRoutes"));
 app.use("/api/stock", require("./routes/stockRoutes"));
-app.use("/api/forecast", require("./routes/forecastRoutes"));
 app.use("/api/reports", require("./routes/reportRoutes"));
+app.use("/api/cart", require("./routes/cartRoutes"));
+app.use("/api/orders", require("./routes/orderRoutes"));
 
-// Connect to MongoDB
-mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log('✅ MongoDB Connected'))
-  .catch(err => console.error('❌ Connection error:', err));
+app.use("/api/forecast", require("./routes/forecastRoutes"));
 
-
-
-// Test Route
-app.get('/', (req, res) => {
-  res.send('Inventra Backend Running!');
+// TEST ROUTE
+app.get("/", (req, res) => {
+  res.send("Inventra Backend Running!");
 });
 
-
-// Start Server
+// START SERVER
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
-});
+
+async function startServer() {
+  try {
+    await mongoose.connect(process.env.MONGO_URI);
+
+    console.log("MongoDB Connected");
+
+    const CartItem = require("./models/cartModel");
+
+    await CartItem.init();
+    await CartItem.createIndexes();
+
+    app.listen(PORT, () => {
+      console.log(
+        `Server running on http://localhost:${PORT}`
+      );
+    });
+  } catch (error) {
+    console.error("Startup error:", error.message);
+    process.exit(1);
+  }
+}
+
+startServer();

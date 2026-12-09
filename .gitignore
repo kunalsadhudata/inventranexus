@@ -3,3 +3,16 @@ node_modules
 dist
 build
 .vscode
+
+# Python forecasting environment
+forecasting/.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+venv/
+.env.*
+!.env.example
+*.pem
+*.key

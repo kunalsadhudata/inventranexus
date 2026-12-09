@@ -1,496 +1,494 @@
-import StatCard from "../components/ui/StatCard";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Users,
-  UserCheck,
-  ShoppingCart,
-  DollarSign,
+  Package,
+  AlertTriangle,
+  Plus,
+  RefreshCw,
 } from "lucide-react";
-
-import { useState } from "react";
-import { useCurrency } from "../context/CurrencyContext";
+import API from "../api/axios";
 import AnimatedNumber from "../components/ui/AnimatedNumber";
 
-const Suppliers = () => {
-  const { formatCurrency } = useCurrency();
+const emptyForm = {
+  name: "",
+  contactPerson: "",
+  email: "",
+  phone: "",
+  address: "",
+  category: "",
+  status: "Active",
+};
+
+export default function Suppliers() {
+  const navigate = useNavigate();
+
+  const [suppliers, setSuppliers] = useState([]);
   const [search, setSearch] = useState("");
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [status, setStatus] = useState("All");
+  const [modal, setModal] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState(emptyForm);
+  const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  const [suppliers, setSuppliers] = useState([
-    {
-      id: "SUP003",
-      name: "Nike Inc.",
-      email: "wholesale@nike.com",
-      phone: "+1 (555) 345-6789",
-      location: "Beaverton, OR, USA",
-      category: "Clothing",
-      status: "Active",
-      rating: 4.8,
-      orders: 89,
-      revenue: 950000,
-      lastOrder: "2024-10-02",
-    },
-    {
-      id: "SUP005",
-      name: "Sony Corp.",
-      email: "b2b@sony.com",
-      phone: "+1 (555) 567-8901",
-      location: "Tokyo, Japan",
-      category: "Electronics",
-      status: "Active",
-      rating: 4.6,
-      orders: 67,
-      revenue: 780000,
-      lastOrder: "2024-09-30",
-    },
-    {
-      id: "SUP004",
-      name: "Green Coffee Co.",
-      email: "orders@greencoffee.com",
-      phone: "+1 (555) 456-7890",
-      location: "Portland, OR, USA",
-      category: "Food & Beverage",
-      status: "Inactive",
-      rating: 4.2,
-      orders: 23,
-      revenue: 145000,
-      lastOrder: "2024-08-15",
-    },
-    {
-      id: "SUP001",
-      name: "Apple Inc.",
-      email: "orders@apple.com",
-      phone: "+1 (555) 123-4567",
-      location: "Cupertino, CA, USA",
-      category: "Electronics",
-      status: "Active",
-      rating: 4.9,
-      orders: 156,
-      revenue: 2400000,
-      lastOrder: "2024-10-01",
-    },
-    {
-      id: "SUP002",
-      name: "Samsung Corp.",
-      email: "business@samsung.com",
-      phone: "+1 (555) 234-5678",
-      location: "Seoul, South Korea",
-      category: "Electronics",
-      status: "Active",
-      rating: 4.7,
-      orders: 134,
-      revenue: 1800000,
-      lastOrder: "2024-09-28",
-    },
-  ]);
+  const loadSuppliers = async () => {
+    try {
+      setLoading(true);
+      setError("");
+      const res = await API.get("/suppliers");
+      setSuppliers(res.data);
+    } catch (err) {
+      setError("Failed to load suppliers.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const [newSupplier, setNewSupplier] = useState({
-    companyName: "",
-    email: "",
-    phone: "",
-    address: "",
-    category: "",
+  useEffect(() => {
+    loadSuppliers();
+  }, []);
+
+  const openAdd = () => {
+    setEditingId(null);
+    setForm({ ...emptyForm });
+    setFormError("");
+    setModal(true);
+  };
+
+  const openEdit = (supplier) => {
+    setEditingId(supplier._id);
+
+    setForm(
+      Object.fromEntries(
+        Object.keys(emptyForm).map((key) => [
+          key,
+          supplier[key] ?? emptyForm[key],
+        ])
+      )
+    );
+
+    setFormError("");
+    setModal(true);
+  };
+
+  const saveSupplier = async (e) => {
+    e.preventDefault();
+
+    if (saving) return;
+
+    try {
+      setSaving(true);
+      setFormError("");
+
+      if (editingId) {
+        await API.put(`/suppliers/${editingId}`, form);
+      } else {
+        await API.post("/suppliers", form);
+      }
+
+      setModal(false);
+      await loadSuppliers();
+    } catch (err) {
+      setFormError(
+        err.response?.data?.message ||
+          "Failed to save supplier."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteSupplier = async (supplier) => {
+    if (!window.confirm(`Delete ${supplier.name}?`)) {
+      return;
+    }
+
+    try {
+      setError("");
+      await API.delete(`/suppliers/${supplier._id}`);
+      await loadSuppliers();
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Failed to delete supplier."
+      );
+    }
+  };
+
+  const filtered = suppliers.filter((supplier) => {
+    const query = search.trim().toLowerCase();
+
+    const matchesSearch = [
+      supplier.name,
+      supplier.supplierCode,
+      supplier.contactPerson,
+      supplier.category,
+      supplier.email,
+    ].some((value) =>
+      String(value || "").toLowerCase().includes(query)
+    );
+
+    const matchesStatus =
+      status === "All" || supplier.status === status;
+
+    return matchesSearch && matchesStatus;
   });
 
-  const filtered = suppliers.filter((s) =>
-    s.name.toLowerCase().includes(search.toLowerCase())
-  );
+  const metrics = [
+    {
+      label: "Total Suppliers",
+      value: suppliers.length,
+      icon: Users,
+      color: "text-indigo-600 dark:text-indigo-400",
+    },
+    {
+      label: "Active Suppliers",
+      value: suppliers.filter(
+        (s) => s.status === "Active"
+      ).length,
+      icon: Users,
+      color: "text-emerald-600 dark:text-emerald-400",
+    },
+    {
+      label: "Linked Products",
+      value: suppliers.reduce(
+        (sum, s) => sum + (s.productCount || 0),
+        0
+      ),
+      icon: Package,
+      color: "text-cyan-600 dark:text-cyan-400",
+    },
+    {
+      label: "Products Needing Attention",
+      value: suppliers.reduce(
+        (sum, s) => sum + (s.stockAttention || 0),
+        0
+      ),
+      icon: AlertTriangle,
+      color: "text-rose-600 dark:text-rose-400",
+    },
+  ];
 
-  
-
-  const renderStars = (rating) => (
-    <div className="flex items-center gap-1 justify-center">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <span
-          key={star}
-          className={`text-sm ${
-            star <= Math.round(rating)
-              ? "text-yellow-400"
-              : "text-gray-300 dark:text-gray-600"
-          }`}
-        >
-          ★
-        </span>
-      ))}
-      <span className="ml-1 text-xs text-gray-500 dark:text-gray-300">
-  {rating}
-</span>
-    </div>
-  );
-
-  const handleDelete = (id) => {
-    setSuppliers(suppliers.filter((supplier) => supplier.id !== id));
-  };
-
-  const handleAddSupplier = () => {
-    if (!newSupplier.companyName) return;
-
-    const newEntry = {
-      id: "SUP" + Math.floor(Math.random() * 1000),
-      name: newSupplier.companyName,
-      email: newSupplier.email,
-      phone: newSupplier.phone,
-      location: newSupplier.address,
-      category: newSupplier.category,
-      status: "Active",
-      rating: 4.5,
-      orders: 0,
-      revenue: 0,
-      lastOrder: "-",
-    };
-
-    setSuppliers([...suppliers, newEntry]);
-    setIsModalOpen(false);
-
-    setNewSupplier({
-      companyName: "",
-      email: "",
-      phone: "",
-      address: "",
-      category: "",
-    });
-  };
+  const inputClass =
+    "w-full border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-2.5 bg-slate-50 dark:bg-slate-900/60 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-all";
 
   return (
-    <div className="p-6 space-y-8">
-
-      {/* Header */}
-      <div className="flex justify-between items-start">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold dark:text-white">
-            Suppliers (<AnimatedNumber value={suppliers.length} />)
+          <h1 className="text-2xl font-bold tracking-tight">
+            Supplier Management
           </h1>
-          <p className="text-gray-500 dark:text-gray-400">
-            Manage supplier relationships
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Manage suppliers and monitor linked inventory
           </p>
         </div>
 
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg shadow transition"
-        >
-          + Add Supplier
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={loadSuppliers}
+            className="flex items-center gap-2 border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-2.5 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors"
+          >
+            <RefreshCw size={16} /> Refresh
+          </button>
+
+          <button
+            onClick={openAdd}
+            className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-cyan-700 hover:from-indigo-700 hover:to-cyan-800 text-white shadow-sm transition-all px-4 py-2 rounded-lg"
+          >
+            <Plus size={16} /> Add Supplier
+          </button>
+        </div>
       </div>
 
-      {/* Search */}
-      <input
-  type="text"
-  placeholder="Search suppliers..."
-  value={search}
-  onChange={(e) => setSearch(e.target.value)}
-  className="w-full border dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-/>
-      {/* KPI Cards */}
-<div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        {metrics.map((metric) => {
+          const Icon = metric.icon;
 
- {/* Total Suppliers */}
-<div className="bg-white dark:bg-gray-800 rounded-2xl shadow p-6 border-l-4 border-blue-500 hover:shadow-md transition">
-  <div className="flex items-center justify-between">
-    <p className="text-sm text-gray-500 dark:text-gray-400">
-      Total Suppliers
-    </p>
+          return (
+            <div
+              key={metric.label}
+              className="bg-white/90 dark:bg-slate-800/80 backdrop-blur-xl rounded-2xl p-5 border border-slate-200/70 dark:border-slate-700/70 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+            >
+              <div className="flex justify-between items-center">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  {metric.label}
+                </p>
+                <Icon
+                  size={20}
+                  className={metric.color}
+                />
+              </div>
 
-    <div className="bg-blue-100 dark:bg-blue-900/40 p-2 rounded-lg">
-      <Users className="text-blue-500" size={20} />
-    </div>
-  </div>
+              <div
+                className={`text-2xl font-bold tracking-tight mt-3 ${metric.color}`}
+              >
+                {loading ? (
+                  "—"
+                ) : (
+                  <AnimatedNumber value={metric.value} />
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
-  <p className="text-3xl font-bold mt-3 dark:text-white">
-    <AnimatedNumber value={suppliers.length} />
-  </p>
-</div>
+      {error && (
+        <div className="bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400 p-3 rounded-lg">
+          {error}
+        </div>
+      )}
 
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          type="search"
+          placeholder="Search suppliers..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className={`${inputClass} max-w-xs`}
+        />
 
-{/* Active Suppliers */}
-<div className="bg-white dark:bg-gray-800 rounded-2xl shadow p-6 border-l-4 border-green-500 hover:shadow-md transition">
-  <div className="flex items-center justify-between">
-    <p className="text-sm text-gray-500 dark:text-gray-400">
-      Active Suppliers
-    </p>
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          className={`${inputClass} max-w-[180px]`}
+        >
+          <option value="All">All Statuses</option>
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+        </select>
 
-    <div className="bg-green-100 dark:bg-green-900/40 p-2 rounded-lg">
-      <UserCheck className="text-green-500" size={20} />
-    </div>
-  </div>
+        <button
+          onClick={() => {
+            setSearch("");
+            setStatus("All");
+          }}
+          className="border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-2.5 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors"
+        >
+          Clear Filters
+        </button>
 
-  <p className="text-3xl font-bold mt-3 text-green-500">
-    <AnimatedNumber
-      value={suppliers.filter((s) => s.status === "Active").length}
-    />
-  </p>
-</div>
+        <span className="text-sm text-slate-500 dark:text-slate-400">
+          Showing {filtered.length} of {suppliers.length}
+        </span>
+      </div>
 
-
-{/* Total Orders */}
-<div className="bg-white dark:bg-gray-800 rounded-2xl shadow p-6 border-l-4 border-purple-500 hover:shadow-md transition">
-  <div className="flex items-center justify-between">
-    <p className="text-sm text-gray-500 dark:text-gray-400">
-      Total Orders
-    </p>
-
-    <div className="bg-purple-100 dark:bg-purple-900/40 p-2 rounded-lg">
-      <ShoppingCart className="text-purple-500" size={20} />
-    </div>
-  </div>
-
-  <p className="text-3xl font-bold mt-3 dark:text-white">
-    <AnimatedNumber
-      value={suppliers.reduce((acc, s) => acc + s.orders, 0)}
-    />
-  </p>
-</div>
-
-
-{/* Total Revenue */}
-<div className="bg-white dark:bg-gray-800 rounded-2xl shadow p-6 border-l-4 border-yellow-500 hover:shadow-md transition">
-  <div className="flex items-center justify-between">
-    <p className="text-sm text-gray-500 dark:text-gray-400">
-      Total Revenue
-    </p>
-
-    <div className="bg-yellow-100 dark:bg-yellow-900/40 p-2 rounded-lg">
-      <DollarSign className="text-yellow-500" size={20} />
-    </div>
-  </div>
-
-  <p className="text-3xl font-bold mt-3 dark:text-white">
-    <AnimatedNumber
-      value={suppliers.reduce((acc, s) => acc + s.revenue, 0)}
-      prefix="₹ "
-    />
-  </p>
-</div>
-
-</div>
-
-      {/* Table */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+      <div className="bg-white/90 dark:bg-slate-800/80 backdrop-blur-xl rounded-2xl border border-slate-200/70 dark:border-slate-700/70 shadow-sm overflow-x-auto">
+        <table className="w-full text-sm text-left whitespace-nowrap">
+          <thead className="bg-indigo-50/60 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300">
             <tr>
-              <th className="px-6 py-4 text-left">Supplier</th>
-              <th className="px-6 py-4 text-left">Contact</th>
-              <th className="px-6 py-4 text-left">Category</th>
-              <th className="px-6 py-4 text-center">Status</th>
-              <th className="px-6 py-4 text-center">Rating</th>
-              <th className="px-6 py-4 text-center">Orders</th>
-              <th className="px-6 py-4 text-center">Revenue</th>
-              <th className="px-6 py-4 text-center">Last Order</th>
-              <th className="px-6 py-4 text-center">Actions</th>
+              {[
+                "Supplier",
+                "Category",
+                "Contact",
+                "Status",
+                "Products",
+                "Stock Units",
+                "Attention",
+                "Actions",
+              ].map((heading) => (
+                <th key={heading} className="p-4">
+                  {heading}
+                </th>
+              ))}
             </tr>
           </thead>
 
-          <tbody className="divide-y dark:divide-gray-700">
-            {filtered.map((s) => (
-              <tr key={s.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center font-semibold">
-                      {s.name.split(" ").map(n => n[0]).join("").substring(0,2)}
-                    </div>
-                    <div>
-                      <p className="font-medium dark:text-white">{s.name}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">{s.id}</p>
-                    </div>
-                  </div>
+          <tbody>
+            {filtered.map((supplier) => (
+              <tr
+                key={supplier._id}
+                className="border-t border-slate-100 dark:border-slate-700/60 hover:bg-indigo-50/40 dark:hover:bg-slate-700/40 transition-colors"
+              >
+                <td className="p-4">
+                  <button
+                    onClick={() =>
+                      navigate(`/suppliers/${supplier._id}`)
+                    }
+                    className="font-semibold text-indigo-600 dark:text-indigo-400 text-left"
+                  >
+                    {supplier.name}
+                  </button>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    <span title={supplier.supplierCode} className="font-mono">{supplier.supplierCode?.length > 16 ? `${supplier.supplierCode.slice(0, 12)}...` : supplier.supplierCode || "—"}</span>
+                  </p>
                 </td>
 
-                <td className="px-6 py-4 text-xs text-gray-600 dark:text-gray-300">
-                  <p>{s.email}</p>
-                  <p>{s.phone}</p>
-                  <p>{s.location}</p>
+                <td className="p-4">
+                  {supplier.category}
                 </td>
 
-                <td className="px-6 py-4 text-gray-700 dark:text-gray-200">{s.category}</td>
+                <td className="p-4">
+                  {supplier.contactPerson || "—"}
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {supplier.email}
+                  </p>
+                </td>
 
-                <td className="px-6 py-4 text-center">
+                <td className="p-4">
                   <span
-                    className={`px-3 py-1 rounded-full text-xs ${
-                      s.status === "Active"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-red-100 text-red-700"
+                    className={`px-2 py-1 rounded-full text-xs ${
+                      supplier.status === "Active"
+                        ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
+                        : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
                     }`}
                   >
-                    {s.status}
+                    {supplier.status}
                   </span>
                 </td>
 
-                <td className="px-6 py-4 text-center">
-                  {renderStars(s.rating)}
+                <td className="p-4">
+                  {supplier.productCount || 0}
                 </td>
 
-                <td className="px-6 py-4 text-center text-gray-700 dark:text-gray-200">
-  {s.orders}
-</td>
-
-                <td className="px-6 py-4 text-center font-semibold text-gray-800 dark:text-gray-100">
-                  {formatCurrency(s.revenue)}
+                <td className="p-4">
+                  {supplier.totalStock || 0}
                 </td>
 
-                <td className="px-6 py-4 text-center text-gray-700 dark:text-gray-300">
-  {s.lastOrder}
-</td>
-
-                {/* ACTIONS COLUMN FIXED */}
-                <td className="px-6 py-4 text-center flex justify-center gap-4">
-                  <button className="text-gray-600 hover:text-blue-600">
-                    ✏
-                  </button>
-                  <button className="text-gray-600 hover:text-green-600">
-                    ↗
-                  </button>
-                  <button
-                    onClick={() => handleDelete(s.id)}
-                    className="text-red-500 hover:text-red-700"
+                <td className="p-4">
+                  <span
+                    className={
+                      supplier.stockAttention > 0
+                        ? "text-rose-600 dark:text-rose-400 font-semibold"
+                        : "text-emerald-600 dark:text-emerald-400"
+                    }
                   >
-                    🗑
-                  </button>
+                    {supplier.stockAttention || 0}
+                  </span>
                 </td>
 
+                <td className="p-4 whitespace-nowrap space-x-4">
+                  <button
+                    onClick={() =>
+                      navigate(`/suppliers/${supplier._id}`)
+                    }
+                    className="text-indigo-600 dark:text-indigo-400"
+                  >
+                    View
+                  </button>
+
+                  <button
+                    onClick={() => openEdit(supplier)}
+                    className="text-indigo-600"
+                  >
+                    Edit
+                  </button>
+
+                  <button
+                    onClick={() => deleteSupplier(supplier)}
+                    className="text-rose-600 dark:text-rose-400"
+                  >
+                    Delete
+                  </button>
+                </td>
               </tr>
             ))}
+
+            {!filtered.length && (
+              <tr>
+                <td
+                  colSpan={8}
+                  className="p-8 text-center text-slate-500 dark:text-slate-400"
+                >
+                  {loading
+                    ? "Loading suppliers..."
+                    : "No suppliers found."}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
-       {/* Top Performing Suppliers */}
-<div className="space-y-4">
 
-  <h2 className="text-lg font-semibold dark:text-white">
-    Top Performing Suppliers
-  </h2>
-
-  <div className="grid md:grid-cols-3 gap-6">
-    {[...suppliers]
-      .sort((a, b) => b.revenue - a.revenue)
-      .slice(0, 3)
-      .map((s, index) => (
-        <div
-          key={s.id}
-          className="bg-white dark:bg-gray-800 rounded-2xl shadow p-6"
-        >
-
-          <div className="flex justify-between items-center mb-4">
-            <span className="text-xs bg-blue-100 text-blue-700 px-3 py-1 rounded-full">
-              #{index + 1}
-            </span>
-            {renderStars(s.rating)}
-          </div>
-
-          <div className="flex items-center gap-4 mb-4">
-            <div className="w-12 h-12 rounded-full bg-indigo-600 text-white flex items-center justify-center font-semibold">
-              {s.name.split(" ").map(n => n[0]).join("").substring(0,2)}
-            </div>
-            <div>
-              <p className="font-medium dark:text-white">
-                {s.name}
-              </p>
-              <p className="text-xs text-gray-500">
-                {s.category}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex justify-between text-sm">
-            <div>
-              <p className="text-gray-500">Revenue</p>
-              <p className="font-semibold dark:text-white">
-                {formatCurrency(s.revenue)}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-gray-500">Orders</p>
-              <p className="font-semibold dark:text-white">
-                {s.orders}
-              </p>
-            </div>
-          </div>
-
-        </div>
-      ))}
-  </div>
-
-</div>
-
-      {/* Modal remains same as before */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 w-full max-w-lg rounded-2xl shadow-xl p-6 relative">
-            <button
-              onClick={() => setIsModalOpen(false)}
-              className="absolute top-4 right-4 text-gray-500 hover:text-red-500"
-            >
-              ✕
-            </button>
-
-            <h2 className="text-xl font-semibold mb-6 dark:text-white">
-              Add New Supplier
+      {modal && (
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <form
+            onSubmit={saveSupplier}
+            className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-4"
+          >
+            <h2 className="text-xl font-semibold">
+              {editingId ? "Edit Supplier" : "Add Supplier"}
             </h2>
 
-            <div className="space-y-4">
-              <input
-                type="text"
-                placeholder="Company Name"
-                className="w-full border rounded-lg px-4 py-2"
+            {[
+              ["name", "Supplier Name", "text"],
+              ["contactPerson", "Contact Person", "text"],
+              ["email", "Email", "email"],
+              ["phone", "Phone", "tel"],
+              ["address", "Address", "text"],
+              ["category", "Category", "text"],
+            ].map(([key, label, type]) => (
+              <div key={key}>
+                <label className="block text-sm mb-1">
+                  {label}
+                </label>
+
+                <input
+                  type={type}
+                  required={key === "name"}
+                  value={form[key]}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      [key]: e.target.value,
+                    })
+                  }
+                  className={inputClass}
+                />
+              </div>
+            ))}
+
+            <div>
+              <label className="block text-sm mb-1">
+                Status
+              </label>
+
+              <select
+                value={form.status}
                 onChange={(e) =>
-                  setNewSupplier({ ...newSupplier, companyName: e.target.value })
+                  setForm({
+                    ...form,
+                    status: e.target.value,
+                  })
                 }
-              />
-              <input
-                type="text"
-                placeholder="Email"
-                className="w-full border rounded-lg px-4 py-2"
-                onChange={(e) =>
-                  setNewSupplier({ ...newSupplier, email: e.target.value })
-                }
-              />
-              <input
-                type="text"
-                placeholder="Phone"
-                className="w-full border rounded-lg px-4 py-2"
-                onChange={(e) =>
-                  setNewSupplier({ ...newSupplier, phone: e.target.value })
-                }
-              />
-              <input
-                type="text"
-                placeholder="Address"
-                className="w-full border rounded-lg px-4 py-2"
-                onChange={(e) =>
-                  setNewSupplier({ ...newSupplier, address: e.target.value })
-                }
-              />
-              <input
-                type="text"
-                placeholder="Category"
-                className="w-full border rounded-lg px-4 py-2"
-                onChange={(e) =>
-                  setNewSupplier({ ...newSupplier, category: e.target.value })
-                }
-              />
+                className={inputClass}
+              >
+                <option>Active</option>
+                <option>Inactive</option>
+              </select>
             </div>
 
-            <div className="flex justify-end gap-3 mt-6">
+            {formError && (
+              <p className="text-sm text-rose-600 dark:text-rose-400">
+                {formError}
+              </p>
+            )}
+
+            <div className="flex justify-end gap-3">
               <button
-                onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2 border rounded-lg"
+                type="button"
+                disabled={saving}
+                onClick={() => setModal(false)}
+                className="border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-2.5 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors"
               >
                 Cancel
               </button>
 
               <button
-                onClick={handleAddSupplier}
-                className="px-5 py-2 bg-blue-600 text-white rounded-lg"
+                type="submit"
+                disabled={saving}
+                className="bg-gradient-to-r from-indigo-600 to-cyan-700 hover:from-indigo-700 hover:to-cyan-800 text-white shadow-sm transition-all rounded-lg px-4 py-2 disabled:opacity-50"
               >
-                Add Supplier
+                {saving ? "Saving..." : "Save Supplier"}
               </button>
             </div>
-          </div>
+          </form>
         </div>
       )}
-
     </div>
   );
-};
-
-export default Suppliers;
+}

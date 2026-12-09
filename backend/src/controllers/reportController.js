@@ -1,28 +1,93 @@
 const ExcelJS = require("exceljs");
+const Product = require("../../models/productModel");
+const StockTransaction = require("../../models/stockTransactionModel");
 
 exports.generateReport = async (req, res) => {
   try {
+    const [products, transactions] = await Promise.all([
+      Product.find().sort({ name: 1 }).lean(),
+      StockTransaction.find().lean(),
+    ]);
+
+    const totalStockUnits = products.reduce(
+      (sum, product) => sum + Number(product.quantity ?? 0),
+      0
+    );
+
+    const lowStockProducts = products.filter(
+      (product) =>
+        product.quantity != null && product.quantity <= 5
+    ).length;
+
     const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet("Report");
 
-    // Title
-    worksheet.addRow(["INVENTRA NEXUS REPORT"]);
+    workbook.creator = "InventraNexus";
+    workbook.created = new Date();
+
+    const worksheet = workbook.addWorksheet("Inventory Report");
+
+    worksheet.columns = [
+      { width: 35 },
+      { width: 30 },
+      { width: 20 },
+      { width: 20 },
+    ];
+
+    worksheet.addRow(["INVENTRANEXUS INVENTORY REPORT"]);
+    worksheet.addRow(["Data Source", "MongoDB"]);
+    worksheet.addRow(["Generated At", new Date().toISOString()]);
     worksheet.addRow([]);
 
-    // Sample Data (for demo)
-    worksheet.addRow(["Total Revenue", 9800000]);
-    worksheet.addRow(["Total Orders", 4297]);
-    worksheet.addRow(["Low Stock Items", 23]);
-
+    worksheet.addRow(["EXECUTIVE SUMMARY"]);
+    worksheet.addRow(["Total Products", products.length]);
+    worksheet.addRow(["Total Stock Units", totalStockUnits]);
+    worksheet.addRow(["Low Stock Products", lowStockProducts]);
+    worksheet.addRow(["Stock Transactions", transactions.length]);
+    worksheet.addRow(["Total Revenue", "Not available"]);
+    worksheet.addRow(["Total Orders", "Not available"]);
     worksheet.addRow([]);
 
-    worksheet.addRow(["Top Products"]);
-    worksheet.addRow(["Name", "Revenue", "Units"]);
+    worksheet.addRow(["PRODUCT STOCK SUMMARY"]);
 
-    worksheet.addRow(["iPhone 15 Pro", 45680, 156]);
-    worksheet.addRow(["Samsung S24", 38920, 134]);
+    const header = worksheet.addRow([
+      "Product Name",
+      "Category",
+      "Quantity",
+      "Unit Price",
+    ]);
 
-    // Headers
+    products.forEach((product) => {
+      worksheet.addRow([
+        product.name,
+        product.category,
+        product.quantity ?? null,
+        product.price ?? null,
+      ]);
+    });
+
+    if (products.length === 0) {
+      worksheet.addRow(["No inventory products available"]);
+    }
+
+    [1, 5, 13, header.number].forEach((rowNumber) => {
+      const row = worksheet.getRow(rowNumber);
+
+      row.font = {
+        bold: true,
+        color: { argb: "FFFFFFFF" },
+      };
+
+      row.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF142D4E" },
+      };
+
+      row.height = 24;
+    });
+
+    const buffer = await workbook.xlsx.writeBuffer();
+
     res.setHeader(
       "Content-Type",
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -30,14 +95,17 @@ exports.generateReport = async (req, res) => {
 
     res.setHeader(
       "Content-Disposition",
-      "attachment; filename=report.xlsx"
+      'attachment; filename="InventraNexus_Report.xlsx"'
     );
 
-    await workbook.xlsx.write(res);
-    res.end();
-
+    res.send(Buffer.from(buffer));
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Error generating report" });
+    console.error("Report generation error:", error);
+
+    if (!res.headersSent) {
+      res.status(500).json({
+        message: "Unable to generate inventory report.",
+      });
+    }
   }
 };
