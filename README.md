@@ -1,133 +1,150 @@
-# InventraNexus — Inventory & Commerce Management System
+# InventraNexus | AI-Enabled Smart Inventory & Integrated Commerce System
 
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
-![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)
-![Express](https://img.shields.io/badge/Express-5-000000?logo=express)
-![MongoDB](https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=node.js&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?logo=mongodb&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Local_Prototype-blue)
+![Recharts](https://img.shields.io/badge/Charts-Recharts-8884D8)
+![Status](https://img.shields.io/badge/Status-Working_Demo-brightgreen)
+
+**InventraNexus** is a full-stack inventory and commerce management application that brings product management, supplier operations, stock movements, customer orders, business reporting and inventory-demand insights into one dashboard.
+
+**Live application:** [https://inventranexus.vercel.app](https://inventranexus.vercel.app)  
+**Source code:** [GitHub Repository](https://github.com/kunalsadhudata/inventranexus)
+
+> This is an educational portfolio project with a working demonstration. Demonstration data and forecasting outputs should not be interpreted as real-world business guarantees.
+
+---
 
 ## 01. Project Overview
 
-InventraNexus is a full-stack inventory and commerce management application that centralizes product records, supplier operations, inventory movements, shopping carts, order processing and operational reporting in a single interface.
-
-The project demonstrates how an integrated application can transform operational records into actionable inventory visibility, supporting stock monitoring, replenishment decisions and order management.
-
-**Project type:** Full-stack business application and operational reporting prototype.
-**Status:** Functional locally; public deployment pending.
-**Data:** Synthetic demonstration inventory.
+| Item | Details |
+|---|---|
+| Project | InventraNexus |
+| Full title | AI-Enabled Smart Inventory & Integrated Commerce System |
+| Project type | Full-stack web application |
+| Frontend | React |
+| Backend | Node.js and Express |
+| Database | MongoDB with Mongoose |
+| Deployment | Vercel frontend; backend service hosted separately |
+| Main purpose | Inventory visibility, stock control, commerce workflows and operational insights |
 
 ## 02. Business Problem
 
-Businesses managing products across multiple suppliers need reliable answers to everyday operational questions:
+Businesses that manage products, suppliers, stock and customer orders need reliable operational information. When these activities are tracked separately, it becomes harder to identify low-stock products, review stock movements, coordinate suppliers and understand demand.
 
-- Which products are running low or out of stock?
-- How much inventory is currently available?
-- Which suppliers are associated with products?
-- How do stock receipts, dispatches and customer orders affect availability?
-- How can operational records be reviewed and exported for reporting?
+InventraNexus combines these workflows in one application and presents operational information through dashboards, reports and demand analysis.
 
-Disconnected records and manual tracking can make these questions difficult to answer consistently.
+## 03. Solution & Core Modules
 
-## 03. Business Solution
-
-InventraNexus brings inventory, supplier and commerce workflows together through a React interface, an Express REST API and a MongoDB database. Its dashboard and reports summarize operational records, while stock and order workflows allow users to manage inventory changes.
-
-| Business need | Application capability |
+| Module | Main capabilities |
 |---|---|
-| Inventory visibility | Dashboard, stock levels and availability alerts |
-| Product organization | Product and category management |
-| Supplier coordination | Supplier records and product associations |
-| Stock control | Stock IN, stock OUT and movement history |
-| Order processing | Cart, simulated checkout and order management |
-| Operational reporting | Inventory and transaction reports, PDF and Excel exports |
+| Dashboard | Inventory KPIs, stock alerts, charts and operational summaries |
+| Products | Product records, categories, pricing and quantity management |
+| Stock Management | Stock IN, stock OUT and movement history |
+| Suppliers | Supplier records, supplier details and product associations |
+| Shopping Cart | Cart items and quantity management |
+| Customer Orders | Simulated checkout, order history and order management |
+| AI Forecasting & Analytics | Historical dispatch analysis, demand baseline and reorder recommendations |
+| Reports | Operational reports with PDF and Excel export |
+| Settings | Application preferences and light/dark theme controls |
 
-## 04. Key Features
+## 04. AI Forecasting & Demand Analytics
 
-- **Executive dashboard:** Inventory KPIs, stock alerts and movement visualizations.
-- **Product management:** Create, view, update and delete product records.
-- **Supplier management:** Maintain supplier records and view supplier details.
-- **Stock management:** Record incoming and outgoing stock and review transaction history.
-- **Shopping cart:** Manage products and quantities before checkout.
-- **Simulated checkout:** Demonstrate Cash, Card and UPI payment options without processing real payments.
-- **Order management:** Review orders, cancel orders and restore associated stock in the tested cancellation workflow.
-- **Business reporting:** Review operational metrics and export PDF and Excel reports.
-- **Currency display:** Switch between USD and INR using a fixed demonstration exchange rate of 1 USD = 90.96 INR. Stored prices remain in USD.
-- **User interface:** Responsive layouts, light and dark themes, animated components and prototype login.
+The Forecasting module analyses actual stock OUT transactions stored in MongoDB.
 
-## 05. Application Screenshots
+**Current baseline methodology**
+1. Retrieve product records and stock OUT transaction history.
+2. Aggregate dispatched quantities over the most recent 30-day period.
+3. Compare the latest 30-day demand with the preceding 30-day period where history exists.
+4. Use the latest 30-day demand as a simple baseline for the next 30 days.
+5. Compare available stock with the baseline demand to identify potential reorder requirements.
 
-Updated application screenshots will be added to `docs/screenshots/` following final visual verification.
+**Forecasting outputs**
+- Total products analysed and total dispatched demand.
+- Product-level recent demand and average daily demand.
+- Demand classification (Low, Medium and High).
+- Estimated change compared with the previous 30-day period when prior history is available.
+- Stock-versus-demand reorder recommendations.
+- Demand charts, distribution and CSV report export.
+
+**Important methodology note:** This is a historical demand baseline, not a trained machine-learning model. Stock OUT transactions are treated as dispatch demand; if an OUT transaction represents another type of stock removal, it can affect the estimate. Demand classifications use application thresholds and are intended for demonstration and decision support.
+
+## 05. Application Preview
+
+The live application is available here:
+
+**[Open InventraNexus](https://inventranexus.vercel.app)**
+
+Screenshots can be maintained in `docs/screenshots/`. Only verified, current application screenshots should be added to this section.
 
 ## 06. System Architecture
 
 ```mermaid
 flowchart TD
-    A[React Frontend] --> B[Axios HTTP Client]
-    B --> C[Express REST API]
-    C --> D[Product and Supplier Routes]
-    C --> E[Stock Routes]
-    C --> F[Cart and Order Routes]
-    C --> G[Reporting Routes]
-    D --> H[Mongoose Models]
-    E --> H
-    F --> H
-    G --> H
-    H --> I[(MongoDB)]
-    G --> J[PDF and Excel Exports]
+    A[User] --> B[React Frontend]
+    B --> C[React Router and UI Components]
+    C --> D[Axios API Client]
+    D --> E[Express REST API]
+    E --> F[Product and Supplier Routes]
+    E --> G[Stock and Transaction Routes]
+    E --> H[Cart and Order Routes]
+    E --> I[Reports and Forecast Routes]
+    F --> J[Mongoose Models]
+    G --> J
+    H --> J
+    I --> J
+    J --> K[(MongoDB)]
+    I --> L[PDF, Excel and CSV Exports]
 ```
 
-The frontend runs on port 3000 and communicates with the backend on port 5000. The backend establishes a MongoDB connection before accepting requests. Mongoose provides the database modeling layer.
+The frontend communicates with the backend through REST API endpoints. Express handles application requests, Mongoose provides MongoDB data models, and the reporting and forecasting modules process stored application records.
 
 ## 07. Technology Stack
 
 | Layer | Technologies |
 |---|---|
-| Frontend | React 18, React Router 6, Axios |
-| UI and styling | Tailwind CSS 3, Lucide React, Framer Motion, React CountUp |
-| Visualization | Recharts 2 |
-| Backend | Node.js, Express 5 |
-| Database | MongoDB, Mongoose 9 |
+| Frontend | React 18, React Router |
+| Styling and UI | Tailwind CSS, Lucide React, Framer Motion |
+| Charts | Recharts |
+| API communication | Axios |
+| Backend | Node.js, Express |
+| Database | MongoDB, Mongoose |
 | Reporting | PDFKit, ExcelJS |
 | Configuration | dotenv, CORS |
-| Development | npm, Nodemon, React Scripts, Git |
+| Development | npm, Nodemon, VS Code |
+| Version control | Git and GitHub |
+| Frontend hosting | Vercel |
 
-## 08. Business Workflows
+## 08. Main Workflows
 
-**Inventory:** Maintain product and supplier records → record stock receipts or dispatches → review stock levels and movement history → identify products requiring attention.
+**Inventory workflow**  
+Manage products and suppliers → record stock receipts or dispatches → review available stock and movement history → identify products requiring attention.
 
-**Commerce:** Add products to cart → review quantities → complete simulated checkout → review order history → cancel an eligible order and restore stock.
+**Commerce workflow**  
+Add products to cart → review quantities → complete simulated checkout → review customer orders → manage eligible order actions.
 
-**Reporting:** Review operational dashboard → inspect inventory and transaction reports → export records for further review.
+**Forecasting workflow**  
+Read stock OUT history → aggregate recent demand → compare demand periods → calculate a 30-day baseline → identify potential reorder requirements → export the analysis.
 
-## 09. Demonstration Dataset
+**Reporting workflow**  
+Review dashboard and report metrics → inspect operational summaries → export reports in supported formats.
 
-The following figures describe the verified local demonstration baseline, not real business performance or guaranteed values for every installation.
+## 09. API Overview
 
-| Metric | Verified baseline |
-|---|---:|
-| Products | 20 |
-| Suppliers | 5 |
-| Available stock units | 828 |
-| Stock alerts (quantity 5 or below) | 6 |
-| Recorded stock transactions | 40 |
-| Recorded stock IN units | 800 |
-| Recorded stock OUT units | 520 |
-| Orders | 0 |
-| Cart items | 0 |
+Base URL for local development: `http://localhost:5000/api`
 
-| Inventory status | Quantity rule | Products |
-|---|---|---:|
-| In stock | Greater than 20 | 12 |
-| Low | 6–20 | 2 |
-| Critical | 1–5 | 4 |
-| Out of stock | 0 | 2 |
-
-Historical stock movements do not represent a complete opening-balance reconciliation. The optional seed script creates synthetic records for demonstration and is not a production migration tool.
+| Route | Responsibility |
+|---|---|
+| `/api/products` | Product records |
+| `/api/suppliers` | Supplier records |
+| `/api/stock` | Stock movements and history |
+| `/api/cart` | Shopping cart |
+| `/api/orders` | Customer order workflows |
+| `/api/reports` | Operational reports and exports |
+| `/api/forecast` | Demand baseline and reorder analysis |
 
 ## 10. Repository Structure
-
-The following is a simplified view of the main application paths, not an exhaustive file listing.
 
 ```text
 inventranexus/
@@ -139,7 +156,6 @@ inventranexus/
 │   ├── src/
 │   ├── .env.example
 │   ├── package.json
-│   ├── package-lock.json
 │   └── server.js
 ├── frontend/
 │   ├── public/
@@ -148,7 +164,6 @@ inventranexus/
 │   │   ├── components/
 │   │   ├── context/
 │   │   ├── pages/
-│   │   ├── theme/
 │   │   ├── App.js
 │   │   └── index.js
 │   ├── package.json
@@ -156,21 +171,19 @@ inventranexus/
 ├── docs/
 │   └── screenshots/
 ├── scripts/
-│   └── seed_demo_inventory.ps1
 ├── .gitignore
 └── README.md
 ```
 
-The active backend entry point is `backend/server.js`. The frontend entry point is `frontend/src/index.js`, which loads `App.js`. Some legacy application files are retained pending further dependency review.
+This is a simplified overview of the main application structure. The active backend entry point is `backend/server.js`; the frontend entry point is `frontend/src/index.js`.
 
-## 11. Local Installation & Setup
+## 11. Run Locally
 
 ### Prerequisites
-
 - Git
-- Node.js and npm (tested locally with Node.js v24.23.0 and npm 11.21.3)
-- A running local MongoDB instance or a MongoDB Atlas connection
-- PowerShell for the Windows commands below
+- Node.js and npm
+- MongoDB local instance or MongoDB Atlas connection
+- PowerShell (for the Windows commands below)
 
 ### Clone the repository
 
@@ -187,7 +200,7 @@ npm.cmd ci
 Copy-Item .env.example .env
 ```
 
-For a new installation, configure `backend/.env` with your own database connection. Do not overwrite an existing environment file containing working settings.
+Configure your own database connection in `backend/.env`. Example for a local MongoDB instance:
 
 ```dotenv
 MONGO_URI=mongodb://127.0.0.1:27017/inventranexus
@@ -195,17 +208,19 @@ PORT=5000
 NODE_ENV=development
 ```
 
-The example URI assumes a running local MongoDB server. For Atlas, replace it with your own private connection string. Never commit the real `.env` file.
+For MongoDB Atlas, use your own private connection string. Never commit a real `.env` file or credentials.
+
+Start the backend:
 
 ```powershell
 npm.cmd start
 ```
 
-Backend: http://localhost:5000
+Backend: `http://localhost:5000`
 
 ### Start the frontend
 
-Open a second terminal in the cloned repository root:
+Open a second terminal from the repository root:
 
 ```powershell
 cd frontend
@@ -213,81 +228,52 @@ npm.cmd ci
 npm.cmd start
 ```
 
-Frontend: http://localhost:3000
+Frontend: `http://localhost:3000`
 
-The current API base URL and CORS origin are configured for these local ports. The application opens on the prototype login page. Review `frontend/src/pages/Login.jsx` for the local demonstration login behavior.
-
-### Optional demonstration data
-
-With both services running and a dedicated, empty demonstration database connected, open PowerShell in the repository root:
-
-```powershell
-.\scripts\seed_demo_inventory.ps1
-```
-
-The script creates suppliers, products and stock movements. It refuses to run if products, suppliers or stock transactions already exist. It is not transactional and may leave partial records if interrupted. Do not run it against a production or shared database. Seeded movement totals may differ from the previously verified local baseline.
-
-### Production frontend build
-
-From the repository root:
+### Create a production build
 
 ```powershell
 cd frontend
 npm.cmd run build
 ```
 
-## 12. API Overview
+## 12. Validation Notes
 
-Base URL: `http://localhost:5000/api`
+The following checks have been performed during project development:
 
-| Route prefix | Responsibility |
-|---|---|
-| `/api/products` | Product records |
-| `/api/suppliers` | Supplier records |
-| `/api/stock` | Stock movements and history |
-| `/api/cart` | Shopping cart |
-| `/api/orders` | Order processing and management |
-| `/api/reports` | Operational reports and metrics |
+- Frontend production build completed successfully.
+- Backend connected to MongoDB.
+- Forecast API returned product-level demand analysis from stored product and stock OUT records.
+- Forecasting page loaded on the local application and on the published frontend.
+- Forecast CSV export completed successfully.
+- PDF and Excel report export workflows were implemented and tested during development.
 
-Verified read endpoints include `GET /api/products`, `GET /api/suppliers`, `GET /api/stock/history`, `GET /api/cart` and `GET /api/orders`.
+These are development checks, not a claim of a complete automated test suite, independent security audit or production-scale load test.
 
-## 13. Functional Testing & Validation
+## 13. Current Limitations
 
-| Validation | Observed result |
-|---|---|
-| Frontend production build | Successful |
-| Backend GET health checks after cleanup | 5/5 returned HTTP 200 |
-| Demonstration inventory baseline | 9/9 checks matched |
-| Checkout and stock deduction | Tested successfully |
-| Order cancellation and stock restoration | Tested successfully |
-| Environment file exclusion | Verified |
-| Preliminary credential pattern scans | No matches detected |
+- Forecasting currently uses a historical baseline, not a trained ML forecasting model.
+- Stock OUT is treated as dispatch demand; transaction reasons are not separately classified in the current baseline.
+- Login and role handling are demonstration-level and require stronger server-side authentication and authorization before production use.
+- Checkout payment choices are simulated; no live payment gateway is connected.
+- USD/INR display uses a fixed demonstration conversion rate, not a live exchange-rate service.
+- Demonstration data is synthetic and does not represent a real business.
+- Production security, monitoring, automated testing and scalability require further hardening.
 
-A controlled checkout and cancellation test verified a stock change from 3 to 2 and back to 3 units. Temporary test records were subsequently cleaned up. These are local functional checks, not a comprehensive automated test suite or security audit.
+## 14. Future Enhancements
 
-## 14. Current Limitations
-
-- Login uses localStorage-based prototype access control, not production-grade authentication or authorization.
-- Payment options are simulated; no real payment gateway is connected.
-- Multi-user isolation, concurrent stock updates and transaction atomicity have not been comprehensively verified.
-- The USD/INR conversion uses a fixed demonstration rate, not live foreign exchange data.
-- Demonstration data is synthetic and does not establish measured commercial outcomes.
-- API configuration currently targets localhost; public deployment is pending.
-- Production security, scalability and automated test coverage require further work.
-
-## 15. Future Enhancements
-
-- Server-side authentication and role-based access control.
+- Trained time-series demand forecasting with model evaluation.
+- More detailed demand history and seasonal analysis.
+- Server-side authentication and role-based authorization.
 - Transaction-safe inventory and order operations.
 - Automated integration and end-to-end testing.
-- Environment-based frontend API configuration and production CORS settings.
-- Public deployment, monitoring and improved operational reporting.
+- Improved monitoring, validation and production configuration.
 
-## 16. Author
+## 15. Author
 
-**Kunal Sadhu**
-GitHub: [kunalsadhudata](https://github.com/kunalsadhudata)
+**Kunal Sadhu**  
+GitHub: [@kunalsadhudata](https://github.com/kunalsadhudata)
 
 ---
 
-*Built as a portfolio project demonstrating full-stack application development, inventory workflows and operational business reporting.*
+*InventraNexus demonstrates full-stack development, database-driven inventory workflows, commerce operations, reporting and historical demand analysis.*
